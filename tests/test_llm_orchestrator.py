@@ -27,6 +27,15 @@ def send(session, provider, values=None, intent="provide_information", **issues)
     """Submit one synthetic turn through the actual extractor and state manager."""
     message, raw = reply(values, intent, **issues)
     provider.generate.return_value = raw
+
+    def generate(messages, *, schema=None):
+        """Return extraction or a valid contextual response for its own contract."""
+        properties = schema["properties"]
+        if "interpretation" in properties:
+            return json.dumps({name: properties[name]["enum"][1] for name in ("interpretation", "context")})
+        return provider.generate.return_value
+
+    provider.generate.side_effect = generate
     return session.submit(message)
 
 
@@ -66,6 +75,8 @@ def test_incomplete_then_complete(runtime):
     outcome = send(session, provider, values)
     assert outcome.status == "prediction" and not outcome.cached
     assert outcome.prediction == predictor.return_value
+    assert outcome.response_source == "llm"
+    assert "0.600000" in outcome.message
     predictor.assert_called_once_with(reference, session.state.payload())
     assert len(predictor.call_args.args[1]) == 13
 
@@ -81,7 +92,7 @@ def test_cache_and_equivalent_education(runtime):
     assert not first.cached and second.cached and third.cached
     assert first.prediction == second.prediction == third.prediction
     predictor.assert_called_once()
-    assert provider.generate.call_count == 3
+    assert provider.generate.call_count == 6
 
 
 def test_conflict_and_correction(runtime):
@@ -117,7 +128,7 @@ def test_reset_discards_cache(runtime):
     send(session, provider, values)
     outcome = session.submit("reset")
     assert outcome.status == "reset" and outcome.prediction is None
-    assert not session.state.resolved and provider.generate.call_count == 1
+    assert not session.state.resolved and provider.generate.call_count == 2
     assert not send(session, provider, values).cached
     assert predictor.call_count == 2
     session.reset()
@@ -190,3 +201,25 @@ def test_startup_fails_closed(runtime, monkeypatch):
     monkeypatch.setattr(orchestrator, "load_reference", Mock(side_effect=ReferenceLoadError("missing")))
     with pytest.raises(ReferenceLoadError):
         orchestrator.Application()
+
+
+def test_response_failure_preserves_prediction(runtime):
+    """Return the valid model result with fallback text after generation fails."""
+    _, session, provider, predictor, _, reference = runtime
+    message, raw = reply(complete_values(reference.schema))
+    provider.generate.side_effect = [raw, LLMProviderError("timeout", "private diagnostic")]
+    result = session.submit(message)
+    assert result.status == "prediction" and result.response_source == "fallback"
+    assert result.prediction == predictor.return_value
+    assert "private diagnostic" not in result.message
+    assert send(session, provider, intent="prediction").cached
+    predictor.assert_called_once()
+
+
+def test_clarification_never_generates_prediction_response(runtime):
+    """Use only extraction for incomplete profiles, not response generation."""
+    _, session, provider, predictor, _, _ = runtime
+    outcome = send(session, provider, {"age": 35})
+    assert outcome.status == "clarification" and outcome.response_source is None
+    assert provider.generate.call_count == 1
+    predictor.assert_not_called()

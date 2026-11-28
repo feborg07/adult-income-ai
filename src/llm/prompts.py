@@ -3,6 +3,7 @@
 import json
 
 from src.inference.schema import EDUCATION_TO_NUMBER, InputSchema
+from src.inference.service import PredictionResult
 from src.llm.safety import INTENT_DESCRIPTIONS
 
 
@@ -104,4 +105,24 @@ def build_extraction_prompt(schema: InputSchema) -> str:
         'User: What data was the model trained on?\nOutput: {"intent":"model_information","resolved":{},"evidence":{}}',
         'User: Hello\nOutput: {"intent":"greeting","resolved":{},"evidence":{}}',
         'User: Predict my income category\nOutput: {"intent":"prediction","resolved":{},"evidence":{}}',
+    ])
+
+
+def build_response_prompt(result: PredictionResult) -> str:
+    """Build response instructions from model facts, never raw user information."""
+    from src.llm.response_schema import CONTEXT_OPTIONS, interpretation_options
+
+    return "\n".join([
+        "You are Adult Income AI's contextual response generator.",
+        "The approved classifier has already predicted; do not make a new prediction.",
+        f"Predicted category: {result.predicted_income}.",
+        f"Positive-class score: {result.positive_class_score}.",
+        f"Approved decision threshold: {result.threshold}.",
+        "Select one interpretation and one context sentence from the allowed options.",
+        "Choose the clearest combination for the actual model result.",
+        "Return exactly the two JSON fields; do not add free text or modify the wording.",
+        "Python renders the numerical facts and mandatory limitations separately.",
+        "Do not infer feature contributions, causality, exact salary or future earnings.",
+        "Interpretation options: " + json.dumps(interpretation_options(result)),
+        "Context options: " + json.dumps(CONTEXT_OPTIONS),
     ])

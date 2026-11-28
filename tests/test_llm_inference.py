@@ -22,6 +22,8 @@ def test_synthetic_fitted_pipeline(release):
     result = send(session, provider, values)
     assert result.status == "prediction" and not result.cached
     assert result.prediction == predict(reference, values)
+    assert result.response_source == "llm"
+    assert result.prediction.predicted_income in result.message
     assert result.prediction.threshold == reference.threshold
     assert send(session, provider, intent="prediction").cached
 
@@ -39,6 +41,9 @@ def test_approved_reference_parity(approved_reference, example_payload):
     expected = predict(reference, example_payload)
     assert outcome.status == "prediction" and not outcome.cached
     assert outcome.prediction == expected
+    assert outcome.response_source == "llm"
+    assert expected.predicted_income in outcome.message
+    assert all(item in outcome.message for item in expected.limitations)
     assert outcome.prediction.threshold == reference.threshold
     assert outcome.prediction.model_sha256 == reference.model_sha256
     assert outcome.prediction.approval_sha256 == reference.approval_sha256
@@ -63,6 +68,7 @@ def test_approved_reference_blocks_then_repredicts(approved_reference, example_p
     assert first.status == "prediction" and counted.call_count == 1
     blocked = send(session, provider, intent="consequential_decision")
     assert blocked.status == "scope" and blocked.prediction is None
+    assert blocked.response_source is None
     conflict = send(session, provider, {"age": 38})
     assert conflict.status == "clarification" and conflict.prediction is None
     assert counted.call_count == 1

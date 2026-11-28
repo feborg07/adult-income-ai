@@ -14,6 +14,7 @@ from src.llm.conversation import ConversationSession, ConversationState
 from src.llm.extraction_schema import ExtractionError, FeatureValue
 from src.llm.extractor import FeatureExtractor
 from src.llm.provider import LLMProvider, LLMProviderError
+from src.llm.response_generator import ResponseGenerator, ResponseSource
 from src.llm.safety import ScopeInterruption, is_reset_command
 
 
@@ -28,6 +29,7 @@ class TurnResult:
     message: str = field(default="", repr=False)
     prediction: PredictionResult | None = field(default=None, repr=False)
     cached: bool = False
+    response_source: ResponseSource | None = None
 
 
 class Application:
@@ -55,6 +57,7 @@ class ConversationOrchestrator:
         self._session = ConversationSession(
             FeatureExtractor(provider, reference.schema), reference.schema,
         )
+        self._response_generator = ResponseGenerator(provider)
         self._cache_key: tuple[tuple[str, FeatureValue], ...] | None = None
         self._cached_prediction: PredictionResult | None = None
 
@@ -72,6 +75,11 @@ class ConversationOrchestrator:
         """Clear all active conversational and prediction state."""
         self._session.reset()
         self._clear_prediction()
+
+    def _prediction_turn(self, result: PredictionResult, *, cached: bool = False) -> TurnResult:
+        """Render a successful prediction, preserving provenance and fallback status."""
+        response = self._response_generator.generate(result)
+        return TurnResult("prediction", response.text, result, cached, response.source)
 
     def submit(self, message: str) -> TurnResult:
         """Process one authorized turn and return only its own result.
@@ -102,7 +110,7 @@ class ConversationOrchestrator:
             payload = state.payload()
             key = tuple((name, payload[name]) for name in self._reference.schema.required_features)
             if key == self._cache_key and self._cached_prediction is not None:
-                return TurnResult("prediction", prediction=self._cached_prediction, cached=True)
+                return self._prediction_turn(self._cached_prediction, cached=True)
 
             # An old result must not survive a failed replacement prediction.
             self._clear_prediction()
@@ -115,5 +123,4 @@ class ConversationOrchestrator:
             return TurnResult("error", "The approved model could not produce a prediction. Please try again.")
 
         self._cache_key, self._cached_prediction = key, result
-        # Task 6.7 will render the structured result as a grounded response.
-        return TurnResult("prediction", prediction=result)
+        return self._prediction_turn(result)
