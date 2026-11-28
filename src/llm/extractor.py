@@ -17,13 +17,21 @@ class FeatureExtractor:
         self._schema = schema
         self._prompt = build_extraction_prompt(schema)
 
-    def extract(self, message: str) -> ExtractionResult:
-        """Interpret one message, rejecting malformed output without invoking ML."""
+    def extract(self, message: str, *, pending_field: str | None = None) -> ExtractionResult:
+        """Interpret one message using optional trusted clarification context, without invoking ML."""
         if not isinstance(message, str) or not message.strip():
             raise ExtractionError("Expected a nonempty user message.")
+        prompt = self._prompt
+        if pending_field is not None:
+            if pending_field not in self._schema.required_features:
+                raise ExtractionError("Unknown clarification field.")
+            # Only a canonical field name is sent, never previous user data.
+            prompt += (f"\nThe application asked about {pending_field}. Interpret an explicit short "
+                       "reply in that context only when unambiguous. Do not treat context as evidence. "
+                       "All evidence must still come from the current user message.")
         # Keep user data separate from system instructions; no conversation is persisted.
         raw = self._provider.generate(
-            [{"role": "system", "content": self._prompt},
+            [{"role": "system", "content": prompt},
              {"role": "user", "content": message}],
             schema=build_extraction_schema(self._schema),
         )

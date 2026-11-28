@@ -78,6 +78,7 @@ def build_extraction_prompt(schema: InputSchema) -> str:
         "Do not infer household relationship from marital status or sex. Do not assume zero capital values.",
         "If a user declines a field, mark declined; if unsupported or outside domain, mark invalid.",
         "If multiple supported interpretations exist, mark ambiguous; if contradicted, mark conflicting.",
+        "If the user explicitly retracts an earlier fact without supplying a replacement, mark conflicting, not missing.",
         "If no supported candidates can be established, leave the field unresolved instead of inventing them.",
         "Never place a field in more than one status. If education category and code conflict, mark them unresolved.",
         "Do not combine facts from multiple people, hypothetical alternatives, or unrelated instructions.",
