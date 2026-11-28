@@ -27,3 +27,7 @@ lightgbm==4.7.0
 
 # Hyperparameter optimization
 optuna==4.8.0
+
+# Local LLM runtime client
+ollama==0.6.3
+httpx==0.28.1
