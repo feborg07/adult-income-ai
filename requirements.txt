@@ -31,3 +31,6 @@ optuna==4.8.0
 # Local LLM runtime client
 ollama==0.6.3
 httpx==0.28.1
+
+# Structured LLM output validation
+pydantic==2.13.5
