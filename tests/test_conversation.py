@@ -10,6 +10,7 @@ from src.llm.conversation import ConversationSession, ConversationState
 from src.llm.extraction_schema import ExtractionError, parse_extraction
 from src.llm.extractor import FeatureExtractor
 from src.llm.provider import LLMProvider, LLMProviderError
+from src.llm.safety import ScopeInterruption
 from tests.test_inference_schema import schema, schema_artifacts
 
 
@@ -21,7 +22,7 @@ def extract(schema, values=None, **issues):
         issue['original_value'] for group in issues.values() for issue in group.values()
     ]
     return parse_extraction(
-        json.dumps(dict(resolved=values, evidence=evidence, **issues)), schema, ' '.join(quotes) or 'Hello',
+        json.dumps(dict(intent="provide_information", resolved=values, evidence=evidence, **issues)), schema, ' '.join(quotes) or 'Hello',
     )
 
 
@@ -129,7 +130,7 @@ def session_with_responses(schema, *responses):
 
 def reply(**values):
     """Encode a mock reply whose evidence is the literal canonical value."""
-    return json.dumps({'resolved': values, 'evidence': {k: str(v) for k, v in values.items()}})
+    return json.dumps({'intent': 'provide_information', 'resolved': values, 'evidence': {k: str(v) for k, v in values.items()}})
 
 
 def test_pending_context_and_confirmation(schema):
@@ -165,13 +166,16 @@ def test_multi_field_reply_not_confirmation(schema):
 
 def test_session_reset_and_isolation(schema):
     """Keep independent sessions separate and clear pending context on reset."""
-    a, provider = session_with_responses(schema, reply(age=35), reply())
+    a, provider = session_with_responses(schema, reply(age=35), json.dumps({
+        "intent": "greeting", "resolved": {}, "evidence": {},
+    }))
     b = ConversationSession(FeatureExtractor(provider, schema), schema)
     snapshot = a.submit('35')
     assert not b.state.resolved and b.pending_question is None
     a.reset()
     assert not a.state.resolved and a.pending_question is None and snapshot.resolved['age'] == 35
-    a.submit('Hello')
+    with pytest.raises(ScopeInterruption):
+        a.submit('Hello')
     assert 'application asked about' not in provider.generate.call_args.args[0][0]['content']
 
 
@@ -196,7 +200,7 @@ def test_invalid_context(schema):
 
 def test_declined_state_removes_context(schema):
     """Do not use a declined field as context for subsequent short replies."""
-    declined = json.dumps({'resolved': {}, 'evidence': {}, 'declined': {
+    declined = json.dumps({'intent': 'provide_information', 'resolved': {}, 'evidence': {}, 'declined': {
         'race': {'original_value': 'decline'}}})
     session, provider = session_with_responses(schema, declined, reply(age=35))
     session.submit('decline')
@@ -208,7 +212,7 @@ def test_declined_state_removes_context(schema):
 
 def test_invalid_correction_followup(schema):
     """Allow a valid targeted answer to replace a previous now-invalid fact."""
-    invalid = json.dumps({'resolved': {}, 'evidence': {}, 'invalid': {
+    invalid = json.dumps({'intent': 'provide_information', 'resolved': {}, 'evidence': {}, 'invalid': {
         'age': {'original_value': '120'}}})
     session, _ = session_with_responses(schema, reply(age=35), invalid, reply(age=38))
     session.submit('35')

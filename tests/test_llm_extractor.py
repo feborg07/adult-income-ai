@@ -15,6 +15,7 @@ def test_extraction_provider_contract(schema):
     """Pass separate system/user messages and the generated JSON Schema to the provider."""
     provider = Mock(spec=LLMProvider)
     provider.generate.return_value = json.dumps({
+        "intent": "provide_information",
         "resolved": {"age": 35, "education": "Bachelors", "hours-per-week": 40},
         "evidence": {"age": "35", "education": "bachelor's degree", "hours-per-week": "40 hours"},
     })
@@ -50,7 +51,7 @@ def test_provider_error_propagation(schema):
 def test_malformed_provider_result(schema):
     """Reject invalid structured output rather than manufacturing a partial result."""
     provider = Mock(spec=LLMProvider)
-    provider.generate.return_value = '{"resolved":{"age":35},"evidence":{"age":"35"}}'
+    provider.generate.return_value = '{"intent": "provide_information", "resolved":{"age":35},"evidence":{"age":"35"}}'
     with pytest.raises(ExtractionError):
         FeatureExtractor(provider, schema).extract("Hello")
 
@@ -59,8 +60,8 @@ def test_no_conversation_state(schema):
     """Do not carry previous facts or provider messages into another extraction."""
     provider = Mock(spec=LLMProvider)
     provider.generate.side_effect = [
-        '{"resolved":{"age":35},"evidence":{"age":"35"}}',
-        '{"resolved":{},"evidence":{}}',
+        '{"intent": "provide_information", "resolved":{"age":35},"evidence":{"age":"35"}}',
+        '{"intent": "greeting", "resolved":{},"evidence":{}}',
     ]
     extractor = FeatureExtractor(provider, schema)
     assert extractor.extract("35").resolved["age"] == 35

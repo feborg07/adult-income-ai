@@ -2,13 +2,14 @@
 
 import json
 import re
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from types import MappingProxyType
 from typing import Any, Mapping
 
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
 
 from src.inference.schema import EDUCATION_TO_NUMBER, FeatureSpec, InputSchema
+from src.llm.safety import INTENTS, PROFILE_INTENTS, Intent
 
 
 ISSUE_STATUSES = ("ambiguous", "invalid", "conflicting", "declined")
@@ -36,6 +37,7 @@ class ExtractionPayload(BaseModel):
     """Validate the provider envelope before checking the fitted feature domains."""
 
     model_config = ConfigDict(strict=True, extra="forbid", hide_input_in_errors=True)
+    intent: Intent
     resolved: dict[str, FeatureValue]
     evidence: dict[str, str]
     ambiguous: dict[str, AmbiguousPayload] = Field(default_factory=dict)
@@ -49,18 +51,19 @@ class ExtractionIssue:
     """Store an unresolved field and any possible canonical alternatives."""
 
     status: str
-    original_value: str
-    candidates: tuple[FeatureValue, ...] = ()
+    original_value: str = field(repr=False)
+    candidates: tuple[FeatureValue, ...] = field(default=(), repr=False)
 
 
 @dataclass(frozen=True)
 class ExtractionResult:
     """Represent validated facts and issues, not a complete inference request."""
 
-    resolved: Mapping[str, FeatureValue]
-    evidence: Mapping[str, str]
-    issues: Mapping[str, ExtractionIssue]
+    resolved: Mapping[str, FeatureValue] = field(repr=False)
+    evidence: Mapping[str, str] = field(repr=False)
+    issues: Mapping[str, ExtractionIssue] = field(repr=False)
     missing: tuple[str, ...]
+    intent: Intent
 
 
 def _value_schema(field: FeatureSpec) -> dict[str, Any]:
@@ -79,6 +82,7 @@ def build_extraction_schema(schema: InputSchema) -> dict[str, Any]:
     """Create a partial-output schema using only the reference's feature vocabulary."""
     quote = {"type": "string", "minLength": 1}
     sections = {
+        "intent": {"type": "string", "enum": list(INTENTS)},
         "resolved": _field_map({f.name: _value_schema(f) for f in schema.fields}),
         "evidence": _field_map({f.name: dict(quote) for f in schema.fields}),
     }
@@ -95,7 +99,7 @@ def build_extraction_schema(schema: InputSchema) -> dict[str, Any]:
             properties[field.name] = issue
         sections[status] = _field_map(properties)
     result = _field_map(sections)
-    result["required"] = ["resolved", "evidence"]
+    result["required"] = ["intent", "resolved", "evidence"]
     return result
 
 
@@ -154,6 +158,11 @@ def parse_extraction(raw: str, schema: InputSchema, message: str) -> ExtractionR
         payload = ExtractionPayload.model_validate(data)
     except (ValueError, ValidationError, RecursionError):
         raise ExtractionError("Invalid structured extraction output.") from None
+    # Non-profile turns must not carry facts or issues into the conversation.
+    if payload.intent not in PROFILE_INTENTS and (
+        payload.resolved or payload.evidence or any(getattr(payload, status) for status in ISSUE_STATUSES)
+    ):
+        raise ExtractionError("Non-profile intent contains unexpected feature data.")
     known = set(schema.required_features)
     if set(payload.evidence) != set(payload.resolved):
         raise ExtractionError("Every resolved field requires exactly one evidence quote.")
@@ -189,5 +198,5 @@ def parse_extraction(raw: str, schema: InputSchema, message: str) -> ExtractionR
         missing.append(category)
     return ExtractionResult(
         MappingProxyType(dict(resolved)), MappingProxyType(dict(payload.evidence)),
-        MappingProxyType(issues), tuple(missing),
+        MappingProxyType(issues), tuple(missing), payload.intent,
     )

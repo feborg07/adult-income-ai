@@ -6,6 +6,7 @@ from src.llm.extraction_schema import (
 )
 from src.llm.prompts import build_extraction_prompt
 from src.llm.provider import LLMProvider
+from src.llm.safety import check_message
 
 
 class FeatureExtractor:
@@ -21,6 +22,7 @@ class FeatureExtractor:
         """Interpret one message using optional trusted clarification context, without invoking ML."""
         if not isinstance(message, str) or not message.strip():
             raise ExtractionError("Expected a nonempty user message.")
+        check_message(message)
         prompt = self._prompt
         if pending_field is not None:
             if pending_field not in self._schema.required_features:

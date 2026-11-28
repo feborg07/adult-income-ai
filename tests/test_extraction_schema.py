@@ -19,7 +19,7 @@ def test_schema_uses_fitted_domains(schema):
     assert "fnlwgt" not in resolved["properties"]
     assert resolved["additionalProperties"] is False
     assert "required" not in resolved
-    assert contract["required"] == ["resolved", "evidence"]
+    assert contract["required"] == ["intent", "resolved", "evidence"]
     for field in schema.fields:
         prop = resolved["properties"][field.name]
         if field.kind == "integer":
@@ -33,6 +33,7 @@ def test_schema_uses_fitted_domains(schema):
 def test_partial_extraction(schema):
     """Accept valid facts and calculate only genuinely missing fields."""
     result = parse_extraction(json.dumps({
+        "intent": "provide_information",
         "resolved": {"age": 35, "education": "Bachelors"},
         "evidence": {"age": "35", "education": "bachelor's degree"},
         "ambiguous": {"workclass": {"original_value": "self-employed", "candidates": [
@@ -47,7 +48,7 @@ def test_partial_extraction(schema):
 
 def test_empty_extraction(schema):
     """Compute twelve independent missing fields for an empty extraction."""
-    result = parse_extraction('{"resolved":{},"evidence":{}}', schema, "Hello")
+    result = parse_extraction('{"intent": "greeting", "resolved":{},"evidence":{}}', schema, "Hello")
     assert len(result.missing) == 12
     assert "education" in result.missing and "education-num" not in result.missing
 
@@ -56,7 +57,7 @@ def test_empty_extraction(schema):
 def test_strict_numeric_validation(schema, value):
     """Reject coercion and out-of-domain numerical values."""
     with pytest.raises(ExtractionError):
-        parse_extraction(json.dumps({"resolved": {"age": value}, "evidence": {"age": "35"}}), schema, "35")
+        parse_extraction(json.dumps({"intent": "provide_information", "resolved": {"age": value}, "evidence": {"age": "35"}}), schema, "35")
 
 
 @pytest.mark.parametrize("name,value", [
@@ -66,17 +67,17 @@ def test_strict_numeric_validation(schema, value):
 def test_unknown_fields_and_categories(schema, name, value):
     """Reject noncanonical categories and prohibited fields."""
     with pytest.raises(ExtractionError):
-        parse_extraction(json.dumps({"resolved": {name: value}, "evidence": {name: "text"}}), schema, "text")
+        parse_extraction(json.dumps({"intent": "provide_information", "resolved": {name: value}, "evidence": {name: "text"}}), schema, "text")
 
 
 @pytest.mark.parametrize("raw", [
-    "not JSON", '```json\n{}\n```', "[]", "null", "{}", '{"resolved":{}}',
-    '{"resolved":{},"evidence":{},"missing":[]}',
-    '{"resolved":{"age":35,"age":40},"evidence":{"age":"35"}}',
-    '{"resolved":{},"resolved":{},"evidence":{}}',
-    '{"resolved":[],"evidence":{}}',
-    '{"resolved":{},"evidence":{},"declined":{"race":{"original_value":"text","extra":1}}}',
-    '{"resolved":{"age":35},"evidence":{"age":false}}',
+    "not JSON", '```json\n{}\n```', "[]", "null", "{}", '{"intent": "provide_information", "resolved":{}}',
+    '{"intent": "provide_information", "resolved":{},"evidence":{},"missing":[]}',
+    '{"intent": "provide_information", "resolved":{"age":35,"age":40},"evidence":{"age":"35"}}',
+    '{"intent": "provide_information", "resolved":{},"resolved":{},"evidence":{}}',
+    '{"intent": "provide_information", "resolved":[],"evidence":{}}',
+    '{"intent": "provide_information", "resolved":{},"evidence":{},"declined":{"race":{"original_value":"text","extra":1}}}',
+    '{"intent": "provide_information", "resolved":{"age":35},"evidence":{"age":false}}',
 ])
 def test_malformed_envelopes(schema, raw):
     """Fail closed on malformed JSON, duplicates and unexpected structure."""
@@ -88,13 +89,13 @@ def test_malformed_envelopes(schema, raw):
 def test_evidence_validation(schema, evidence):
     """Require exactly one literal quote for every resolved fact."""
     with pytest.raises(ExtractionError):
-        parse_extraction(json.dumps({"resolved": {"age": 35}, "evidence": evidence}), schema, "35")
+        parse_extraction(json.dumps({"intent": "provide_information", "resolved": {"age": 35}, "evidence": evidence}), schema, "35")
 
 
 @pytest.mark.parametrize("candidates", [["Private"], ["Private", "Private"], ["Private", "invalid"], [1, 2]])
 def test_invalid_ambiguity(schema, candidates):
     """Require distinct valid alternatives for ambiguous fields."""
-    raw = {"resolved": {}, "evidence": {}, "ambiguous": {
+    raw = {"intent": "provide_information", "resolved": {}, "evidence": {}, "ambiguous": {
         "workclass": {"original_value": "work", "candidates": candidates}}}
     with pytest.raises(ExtractionError):
         parse_extraction(json.dumps(raw), schema, "work")
@@ -102,7 +103,7 @@ def test_invalid_ambiguity(schema, candidates):
 
 def test_unresolved_statuses(schema):
     """Retain declined, conflicting and invalid fields without treating them as missing."""
-    raw = {"resolved": {}, "evidence": {},
+    raw = {"intent": "provide_information", "resolved": {}, "evidence": {},
            "declined": {"race": {"original_value": "prefer not to say"}},
            "invalid": {"hours-per-week": {"original_value": "120 hours"}},
            "conflicting": {"age": {"original_value": "35 or 40"}}}
@@ -114,10 +115,10 @@ def test_unresolved_statuses(schema):
 
 
 @pytest.mark.parametrize("sections", [
-    {"resolved": {"age": 35}, "evidence": {"age": "35"}, "invalid": {"age": {"original_value": "35"}}},
-    {"resolved": {}, "evidence": {}, "declined": {"race": {"original_value": "35"}}, "invalid": {"race": {"original_value": "35"}}},
-    {"resolved": {}, "evidence": {}, "invalid": {"fnlwgt": {"original_value": "35"}}},
-    {"resolved": {}, "evidence": {}, "invalid": {"age": {"original_value": "fake"}}},
+    {"intent": "provide_information", "resolved": {"age": 35}, "evidence": {"age": "35"}, "invalid": {"age": {"original_value": "35"}}},
+    {"intent": "provide_information", "resolved": {}, "evidence": {}, "declined": {"race": {"original_value": "35"}}, "invalid": {"race": {"original_value": "35"}}},
+    {"intent": "provide_information", "resolved": {}, "evidence": {}, "invalid": {"fnlwgt": {"original_value": "35"}}},
+    {"intent": "provide_information", "resolved": {}, "evidence": {}, "invalid": {"age": {"original_value": "fake"}}},
 ])
 def test_status_exclusivity_and_issue_evidence(schema, sections):
     """Reject overlapping statuses, unknown issue fields and unsupported quotes."""
@@ -127,7 +128,7 @@ def test_status_exclusivity_and_issue_evidence(schema, sections):
 
 def test_education_consistency(schema):
     """Reject incompatible education representations rather than silently choosing one."""
-    raw = {"resolved": {"education": "Bachelors", "education-num": 14},
+    raw = {"intent": "provide_information", "resolved": {"education": "Bachelors", "education-num": 14},
            "evidence": {"education": "bachelor", "education-num": "14"}}
     with pytest.raises(ExtractionError):
         parse_extraction(json.dumps(raw), schema, "bachelor 14")
@@ -140,7 +141,7 @@ def test_education_consistency(schema):
 
 def test_result_immutable(schema):
     """Prevent mutation of accepted facts and result metadata."""
-    result = parse_extraction('{"resolved":{"age":35},"evidence":{"age":"35"}}', schema, "35")
+    result = parse_extraction('{"intent": "provide_information", "resolved":{"age":35},"evidence":{"age":"35"}}', schema, "35")
     with pytest.raises(TypeError):
         result.resolved["age"] = 40
     with pytest.raises(FrozenInstanceError):
@@ -155,14 +156,14 @@ def test_result_immutable(schema):
 ])
 def test_obvious_evidence_mismatch(schema, name, value, quote):
     """Reject bare numeric contradictions and sensitive values inferred from proxies."""
-    raw = {"resolved": {name: value}, "evidence": {name: quote}}
+    raw = {"intent": "provide_information", "resolved": {name: value}, "evidence": {name: quote}}
     with pytest.raises(ExtractionError):
         parse_extraction(json.dumps(raw), schema, quote)
 
 
 def test_explicit_sensitive_labels(schema):
     """Accept literal sensitive categories explicitly supplied in a fictional profile."""
-    raw = {"resolved": {"race": "White", "sex": "Female"},
+    raw = {"intent": "provide_information", "resolved": {"race": "White", "sex": "Female"},
            "evidence": {"race": "race: white", "sex": "sex: female"}}
     result = parse_extraction(json.dumps(raw), schema, "Synthetic profile: race: white, sex: female")
     assert dict(result.resolved) == raw["resolved"]

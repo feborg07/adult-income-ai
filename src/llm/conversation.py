@@ -9,6 +9,7 @@ from src.inference.schema import (
 )
 from src.llm.extraction_schema import ExtractionResult, FeatureValue
 from src.llm.extractor import FeatureExtractor
+from src.llm.safety import ScopeInterruption, check_message, enforce_profile_intent, is_reset_command
 
 if TYPE_CHECKING:
     from src.llm.clarification import Clarification
@@ -74,6 +75,7 @@ class ConversationState:
         The caller supplies confirmation from application-controlled interaction,
         not from an LLM confidence flag. Unresolved issues override new facts.
         """
+        enforce_profile_intent(result.intent)
         if confirmed_field is not None and confirmed_field not in self.required_fields:
             raise ValueError("Unknown confirmation field.")
         values, evidence, issues = dict(self.resolved), dict(self.evidence), dict(self.issues)
@@ -144,12 +146,27 @@ class ConversationSession:
         return self._pending
 
     def submit(self, message: str) -> ConversationState:
-        """Extract the current turn, resolve targeted conflict replies and update atomically."""
+        """Process an allowed turn atomically; non-profile turns raise ScopeInterruption.
+
+        Callers must not invoke inference using a previous snapshot after interruption.
+        """
         from src.llm.clarification import next_clarification
 
+        check_message(message)
+        # A reset must be an explicit command, not an LLM-selected action.
+        if is_reset_command(message):
+            self.reset()
+            return self._state
         pending = self._pending
         context = pending.field if pending and pending.status != "declined" else None
         result = self._extractor.extract(message, pending_field=context)
+        # Stop non-profile turns before merging or returning an inference-ready state.
+        enforce_profile_intent(result.intent)
+        if (
+            result.intent == "provide_information" and not result.resolved
+            and not result.issues and self._state.ready
+        ):
+            raise ScopeInterruption("uncertain")
         confirmed = None
         # A direct answer to an unresolved-field question may select a new
         # explicit value. Never treat unrelated multi-field replies as confirmation.
