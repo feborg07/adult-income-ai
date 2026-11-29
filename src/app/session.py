@@ -69,3 +69,17 @@ class AppSession:
             provider.close()
         finally:
             self._lock.release()
+
+    @property
+    def profile_state(self) -> Any:
+        """Expose the engine's immutable snapshot without copying profile values."""
+        self._acquire()
+        try:
+            # Support the documented state snapshot through the engine or session.
+            state = getattr(self._orchestrator, 'state', None)
+            if state is None:
+                session = getattr(self._orchestrator, 'session', None)
+                state = getattr(session, 'state', None)
+            return state
+        finally:
+            self._lock.release()
