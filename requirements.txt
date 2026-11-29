@@ -34,3 +34,6 @@ httpx==0.28.1
 
 # Structured LLM output validation
 pydantic==2.13.5
+
+
+streamlit==1.67.0
