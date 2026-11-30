@@ -32,6 +32,7 @@ class LLMConfig:
     context_tokens: int
     max_output_tokens: int
     think: bool | str | None
+    deployment: str = "native"
 
     def __post_init__(self) -> None:
         """Reject unsupported runtimes, unsafe hosts and invalid options."""
@@ -43,7 +44,9 @@ class LLMConfig:
             or "cloud" in self.model.casefold()
         ):
             raise LLMConfigError("Use an explicit local model tag, not a cloud model.")
-        # Restrict this phase to a loopback Ollama service.
+        # Native execution stays loopback-only; Compose uses one exact endpoint.
+        if self.deployment not in ("native", "docker"):
+            raise LLMConfigError("Invalid deployment mode.")
         try:
             url = urlsplit(self.host)
             valid_host = (
@@ -55,7 +58,10 @@ class LLMConfig:
             )
         except (TypeError, ValueError, AttributeError):
             valid_host = False
-        if not valid_host:
+        if self.deployment == "docker":
+            if self.host != "http://ollama:11434":
+                raise LLMConfigError("Use the internal Docker Ollama endpoint.")
+        elif not valid_host:
             raise LLMConfigError("Use a loopback HTTP Ollama URL with an explicit port.")
         for name, low, high in (
             ("timeout_seconds", 1, 600),
@@ -93,7 +99,7 @@ def load_llm_config(
             values = yaml.safe_load(stream)
     except (OSError, UnicodeError, yaml.YAMLError):
         raise LLMConfigError("Unable to read LLM configuration.") from None
-    expected = {field.name for field in fields(LLMConfig)}
+    expected = {field.name for field in fields(LLMConfig) if field.name != "deployment"}
     if not isinstance(values, dict) or set(values) != expected:
         raise LLMConfigError("LLM configuration fields are missing or unexpected.")
     env = os.environ if environ is None else environ
@@ -104,4 +110,6 @@ def load_llm_config(
     ):
         if key in env:
             values[field] = env[key]
+    # Compose sets this explicitly; YAML remains the native configuration contract.
+    values["deployment"] = env.get("ADULT_INCOME_DEPLOYMENT", "native")
     return LLMConfig(**values)

@@ -25,6 +25,8 @@
 !configs/llm.yml
 !.streamlit/
 !.streamlit/config.toml
+!docker/
+!docker/verify_reference.py
 # Defense in depth: never include caches or local environment files.
 **/__pycache__
 **/*.pyc

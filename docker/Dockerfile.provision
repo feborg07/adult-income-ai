@@ -1,0 +1,15 @@
+# Isolated DVC tooling; no classifier, data, or credentials.
+FROM python:3.11.14-slim-bookworm
+ENV PYTHONUNBUFFERED=1 PYTHONDONTWRITEBYTECODE=1 \
+    PIP_DISABLE_PIP_VERSION_CHECK=1 DVC_NO_ANALYTICS=1 \
+    AWS_EC2_METADATA_DISABLED=true
+WORKDIR /restore
+COPY requirements-provision.txt ./
+RUN python -m pip install --no-cache-dir -r requirements-provision.txt \
+    && python -m pip check
+COPY .dvc/config ./.dvc/config
+RUN python -c "from pathlib import Path; p=Path('.dvc/config'); s=p.read_text(); p.write_text(s.replace('[core]', '[core]\n    no_scm = true', 1))" \
+    && python -m dvc config --local cache.type copy
+COPY models/reference.dvc ./models/reference.dvc
+COPY docker/provision_reference.py /opt/provision_reference.py
+ENTRYPOINT ["python", "/opt/provision_reference.py"]

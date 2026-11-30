@@ -1,0 +1,10 @@
+# Dockerfile-specific allowlist: only the public DVC pointer/config and bootstrap.
+**
+!requirements-provision.txt
+!.dvc/
+!.dvc/config
+!models/
+!models/reference.dvc
+!docker/
+!docker/Dockerfile.provision
+!docker/provision_reference.py

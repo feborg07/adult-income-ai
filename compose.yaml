@@ -1,0 +1,63 @@
+# Local deployment only. Development uses the existing native Python environment.
+services:
+  provision:
+    build:
+      context: .
+      dockerfile: docker/Dockerfile.provision
+    volumes:
+      - reference:/artifacts
+    networks: [provisioning]
+    restart: "no"
+    security_opt: [no-new-privileges:true]
+  ollama:
+    image: ollama/ollama:${ADULT_INCOME_OLLAMA_VERSION:-0.40.18}
+    entrypoint: ["/bin/sh", "-ec", "tr -d '\\r' < /opt/initialize_ollama.sh > /tmp/initialize_ollama.sh; exec /bin/sh /tmp/initialize_ollama.sh"]
+    environment:
+      OLLAMA_HOST: 0.0.0.0:11434
+      OLLAMA_NO_CLOUD: "1"
+      OLLAMA_DEBUG: "false"
+      ADULT_INCOME_LLM_MODEL: ${ADULT_INCOME_LLM_MODEL:-qwen3.5:4b}
+    volumes:
+      - ollama_weights:/root/.ollama
+      - ./docker/initialize_ollama.sh:/opt/initialize_ollama.sh:ro
+    networks: [runtime, downloads]
+    healthcheck:
+      test: ["CMD-SHELL", "test -f /tmp/adult-income-ready && OLLAMA_HOST=127.0.0.1:11434 ollama show \"$$ADULT_INCOME_LLM_MODEL\" >/dev/null 2>&1"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+      start_period: 30m
+    security_opt: [no-new-privileges:true]
+  app:
+    build: .
+    image: adult-income-ai:dev
+    depends_on:
+      provision:
+        condition: service_completed_successfully
+      ollama:
+        condition: service_healthy
+    environment:
+      ADULT_INCOME_LLM_MODEL: ${ADULT_INCOME_LLM_MODEL:-qwen3.5:4b}
+      ADULT_INCOME_OLLAMA_HOST: http://ollama:11434
+      ADULT_INCOME_DEPLOYMENT: docker
+    command: ["/bin/sh", "-ec", "python /app/docker/verify_reference.py && python -c 'from src.llm.config import load_llm_config; load_llm_config()' && exec python -m streamlit run src/app/streamlit_app.py --server.address=0.0.0.0 --server.port=8501 --server.headless=true --browser.gatherUsageStats=false"]
+    volumes:
+      - type: volume
+        source: reference
+        target: /app/models
+        read_only: true
+        volume:
+          nocopy: true
+    ports: ["127.0.0.1:8501:8501"]
+    networks: [runtime, frontend]
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+networks:
+  runtime:
+    internal: true
+  frontend: {}
+  provisioning: {}
+  downloads: {}
+volumes:
+  reference: {}
+  ollama_weights: {}

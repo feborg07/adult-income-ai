@@ -1,0 +1,10 @@
+# Optional NVIDIA GPU acceleration for Ollama.
+services:
+  ollama:
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: all
+              capabilities: [gpu]

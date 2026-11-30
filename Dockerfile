@@ -25,6 +25,7 @@ COPY src/ ./src/
 COPY scripts/ ./scripts/
 COPY configs/llm.yml ./configs/llm.yml
 COPY .streamlit/config.toml ./.streamlit/config.toml
+COPY docker/verify_reference.py ./docker/verify_reference.py
 
 USER 10001:10001
 EXPOSE 8501
