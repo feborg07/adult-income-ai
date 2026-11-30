@@ -90,3 +90,21 @@ def test_close_failure_still_releases_session(session_parts):
     assert session.closed
     session.close()
     provider.close.assert_called_once_with()
+
+
+def test_failed_reset_clears_result_and_allows_retry(session_parts):
+    """Clear stale display state and release the lock when reset fails."""
+    session, _, orchestrator = session_parts
+    session.submit('first')
+    orchestrator.reset.side_effect = RuntimeError('reset failure')
+    with pytest.raises(RuntimeError, match='reset failure'):
+        session.reset()
+    assert session.latest_result is None
+    assert not session.closed
+
+    # A subsequent explicit reset must not be blocked by the failed operation.
+    orchestrator.reset.side_effect = None
+    session.reset()
+    assert orchestrator.reset.call_count == 2
+    assert session.latest_result is None
+    assert session.submit('next') is orchestrator.submit.return_value
