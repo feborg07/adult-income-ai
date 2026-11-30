@@ -217,9 +217,15 @@ def test_browser_prediction_and_reset(browser_factory, reference):
         assert float(metrics['Decision threshold']) == pytest.approx(
             expected.threshold, abs=1e-6, rel=0)
         assert provider.calls == 3
+        recorded_times = [item.value for item in app.caption
+                          if item.value.startswith('Response time:')]
+        assert len(recorded_times) == 2
+        assert any(item.value.startswith('XGBoost inference service:') for item in app.text)
         app.run()
         assert len(app.chat_message) == 5
         assert provider.calls == 3
+        assert [item.value for item in app.caption
+                if item.value.startswith('Response time:')] == recorded_times
         send(app, SCOPE_TEXT)
         assert not app.metric
         profile_count(app, 12)
@@ -229,6 +235,7 @@ def test_browser_prediction_and_reset(browser_factory, reference):
         profile_count(app, 0)
         assert len(app.chat_message) == 1
         assert not app.metric
+        assert not any(item.value.startswith('Response time:') for item in app.caption)
         assert provider.calls == 4
     finally:
         app.session_state['adult_income_session'].close()

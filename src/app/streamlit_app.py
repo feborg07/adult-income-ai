@@ -72,7 +72,7 @@ def main() -> None:
         render_chat_message(st, entry)
     message = st.chat_input('Describe a profile or answer a clarification')
     if message and message.strip():
-        with st.spinner('Processing your message...'):
+        with st.spinner('Processing your message...', show_time=True):
             st.session_state[TRANSCRIPT_KEY] = submit_message(session, messages, message)
         # Rerun renders the new transcript exactly once, without resubmitting.
         st.rerun()

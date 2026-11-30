@@ -16,6 +16,7 @@ from src.llm.extractor import FeatureExtractor
 from src.llm.provider import LLMProvider, LLMProviderError
 from src.llm.response_generator import ResponseGenerator, ResponseSource
 from src.llm.safety import ScopeInterruption, is_reset_command
+from src.telemetry import measure_inference
 
 
 TurnStatus = Literal["prediction", "clarification", "scope", "reset", "error"]
@@ -114,7 +115,8 @@ class ConversationOrchestrator:
 
             # An old result must not survive a failed replacement prediction.
             self._clear_prediction()
-            result = predict(self._reference, payload)
+            with measure_inference():
+                result = predict(self._reference, payload)
         except InputValidationError:
             self._clear_prediction()
             return TurnResult("error", "The profile could not be validated. Please clarify the information.")

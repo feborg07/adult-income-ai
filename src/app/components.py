@@ -2,6 +2,8 @@
 from dataclasses import dataclass
 from typing import Any, Optional, Tuple
 
+from src.telemetry import TurnTiming, measure_turn
+
 
 WELCOME = ('Describe a fictional profile, or voluntarily provide information '
            'to explore the historical income classification model. '
@@ -24,6 +26,7 @@ class ChatMessage:
     text: str
     status: Optional[str] = None
     source: Optional[str] = None
+    timing: Optional[TurnTiming] = None
 
 
 def initial_messages() -> list:
@@ -37,14 +40,17 @@ def submit_message(session: Any, messages: list, message: str) -> list:
         return messages
     updated = [*messages, ChatMessage('user', message)]
     try:
-        result = session.submit(message)
+        with measure_turn() as measurement:
+            result = session.submit(message)
     except Exception:
         # Do not leak exception details or provider content.
-        return [*updated, ChatMessage('assistant', SAFE_ERROR, 'error')]
+        return [*updated, ChatMessage('assistant', SAFE_ERROR, 'error',
+                                      timing=measurement.snapshot())]
     if result.status == 'reset':
         updated = initial_messages()
     return [*updated, ChatMessage('assistant', result.message,
-                                  result.status, result.response_source)]
+                                  result.status, result.response_source,
+                                  measurement.snapshot())]
 
 
 def profile_progress(state: Any) -> Optional[Tuple[int, tuple]]:
@@ -73,6 +79,8 @@ def render_chat_message(st: Any, message: ChatMessage) -> None:
             st.caption('Additional information required')
         elif message.status == 'error':
             st.caption('Request failed')
+        if message.timing is not None:
+            render_timing(st, message.timing)
 
 
 def render_profile(st: Any, state: Any) -> None:
@@ -86,3 +94,36 @@ def render_profile(st: Any, state: Any) -> None:
     st.progress(count / len(FIELDS), text=f'{count} of {len(FIELDS)} fields provided')
     for label, status in rows:
         st.text(f'{label}: {status}')
+
+
+def render_timing(st: Any, timing: TurnTiming) -> None:
+    """Display measured turn latency and optional per-call numeric details."""
+    st.caption(f'Response time: {timing.seconds:.2f} s')
+    if not (timing.provider_calls or timing.inference_calls):
+        return
+    with st.expander('Performance details'):
+        if timing.provider_calls:
+            total = sum(call.seconds for call in timing.provider_calls)
+            st.text(f'LLM request time: {total:.3f} s')
+            for index, call in enumerate(timing.provider_calls, 1):
+                status = 'completed' if call.succeeded else 'failed'
+                st.text(f'LLM call {index}: {call.seconds:.3f} s '
+                        f'({status}; {call.attempts} API attempts)')
+                if call.metrics is None:
+                    continue
+                metrics = call.metrics
+                for label, value in (
+                    ('Runtime total', metrics.total_seconds),
+                    ('Model loading', metrics.load_seconds),
+                    ('Prompt processing', metrics.prompt_seconds),
+                    ('Response generation', metrics.generation_seconds),
+                ):
+                    if value is not None:
+                        st.text(f'{label}: {value:.3f} s')
+                for label, value in (('Evaluated prompt tokens', metrics.prompt_tokens),
+                                     ('Generated tokens', metrics.output_tokens)):
+                    if value is not None:
+                        st.text(f'{label}: {value}')
+        for call in timing.inference_calls:
+            status = 'completed' if call.succeeded else 'failed'
+            st.text(f'XGBoost inference service: {call.seconds:.6f} s ({status})')

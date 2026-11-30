@@ -199,6 +199,7 @@ def test_real_sdk_request_contract(monkeypatch):
             "model": "qwen3.5:4b", "created_at": "2026-11-28T00:00:00Z",
             "done": True, "done_reason": "stop",
             "message": {"role": "assistant", "content": '{"age":35}'},
+            "total_duration": 6_000_000_000, "prompt_eval_count": 2174,
         })
 
     def client_factory(**kwargs):
@@ -208,11 +209,52 @@ def test_real_sdk_request_contract(monkeypatch):
     monkeypatch.setattr(ollama, "Client", client_factory)
     provider = make_provider()
     schema = {"type": "object", "properties": {"age": {"type": "integer"}}}
+    from src.telemetry import measure_turn
     try:
-        assert provider.generate(MESSAGES, schema=schema) == '{"age":35}'
+        with measure_turn() as turn:
+            assert provider.generate(MESSAGES, schema=schema) == '{"age":35}'
+        call, = turn.snapshot().provider_calls
+        assert call.metrics.total_seconds == 6
+        assert call.metrics.prompt_tokens == 2174
     finally:
         provider.close()
     assert len(seen) == 1
     assert str(seen[0].url) == "http://127.0.0.1:11434/api/chat"
     assert "authorization" not in seen[0].headers
     assert json.loads(seen[0].content)["format"] == schema
+
+
+def test_numeric_telemetry_with_retry(fake_sdk):
+    """Record one logical request including retry and final runtime metrics."""
+    from src.telemetry import measure_turn, ProviderTiming
+
+    _, client = fake_sdk
+    valid = response()
+    valid.total_duration = 6_000_000_000
+    valid.load_duration = 1_000_000_000
+    valid.prompt_eval_duration = 3_000_000_000
+    valid.eval_duration = 2_000_000_000
+    valid.prompt_eval_count = 2174
+    valid.eval_count = 57
+    client.chat.side_effect = [ConnectionError('private'), valid]
+    with measure_turn() as turn:
+        assert make_provider().generate(MESSAGES) == 'result'
+    call, = turn.snapshot().provider_calls
+    assert call.succeeded and call.attempts == 2
+    assert call.seconds >= 0
+    assert call.metrics == ProviderTiming(6, 1, 3, 2, 2174, 57)
+    assert 'private' not in repr(call)
+
+
+def test_failed_provider_telemetry(fake_sdk):
+    """Keep failure duration and attempt count without inventing runtime metrics."""
+    from src.telemetry import measure_turn
+
+    _, client = fake_sdk
+    client.chat.side_effect = httpx.ReadTimeout('private')
+    with measure_turn() as turn:
+        with pytest.raises(LLMProviderError):
+            make_provider().generate(MESSAGES)
+    call, = turn.snapshot().provider_calls
+    assert not call.succeeded and call.attempts == 1 and call.metrics is None
+    assert 'private' not in repr(call)

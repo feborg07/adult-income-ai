@@ -71,3 +71,8 @@ def test_dockerfile_runs_non_root():
     assert users and users[-1] == "10001:10001"
     assert "--server.address=0.0.0.0" in source
     assert "--browser.gatherUsageStats=false" in source
+
+
+def test_shared_telemetry_is_in_build_context():
+    """Retain the shared timing module in the deny-by-default runtime image."""
+    assert '!src/telemetry.py' in (ROOT / '.dockerignore').read_text().splitlines()

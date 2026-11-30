@@ -10,6 +10,7 @@ from src.llm import orchestrator
 from src.llm.provider import LLMProvider, LLMProviderError
 from tests.test_conversation import complete_values
 from tests.test_inference_schema import schema, schema_artifacts
+from tests.test_llm_provider import fake_sdk  # noqa: F401
 
 
 def reply(values=None, intent="provide_information", **issues):
@@ -223,3 +224,76 @@ def test_clarification_never_generates_prediction_response(runtime):
     assert outcome.status == "clarification" and outcome.response_source is None
     assert provider.generate.call_count == 1
     predictor.assert_not_called()
+
+
+def test_prediction_timing_distinguishes_actual_and_cached_inference(runtime):
+    """Time the approved inference service only when the cache is not used."""
+    from src.telemetry import measure_turn
+
+    _, session, provider, predictor, _, reference = runtime
+    with measure_turn() as incomplete:
+        assert send(session, provider, {'age': 35}).status == 'clarification'
+    assert not incomplete.snapshot().inference_calls
+    values = complete_values(reference.schema)
+    values['age'] = 35
+    with measure_turn() as fresh:
+        result = send(session, provider, values)
+        assert result.status == 'prediction' and not result.cached
+    call, = fresh.snapshot().inference_calls
+    assert call.succeeded and call.seconds >= 0
+    with measure_turn() as cached:
+        assert send(session, provider, intent='prediction').cached
+    assert not cached.snapshot().inference_calls
+    predictor.assert_called_once()
+
+
+def test_failed_inference_timing(runtime):
+    """Retain timing of a failed prediction without returning an old result."""
+    from src.telemetry import measure_turn
+
+    _, session, provider, predictor, _, reference = runtime
+    predictor.side_effect = PredictionError('private')
+    with measure_turn() as turn:
+        result = send(session, provider, complete_values(reference.schema))
+    assert result.status == 'error' and result.prediction is None
+    call, = turn.snapshot().inference_calls
+    assert not call.succeeded and call.seconds >= 0
+
+
+def test_transcript_combines_provider_and_inference_timing(runtime, fake_sdk):
+    """Drive a real orchestrator and Ollama adapter through a timed application turn."""
+    from threading import Lock
+    from src.app.components import initial_messages, submit_message
+    from src.app.session import AppSession
+    from tests.test_llm_provider import make_provider, response
+
+    app, _, _, predictor, _, reference = runtime
+    _, client = fake_sdk
+    provider = make_provider()
+    session = AppSession(provider, app.new_session(provider), Lock())
+    message, raw = reply(complete_values(reference.schema))
+
+    def generate(**kwargs):
+        """Return schema-matched synthetic responses with API timing fields."""
+        properties = kwargs['format']['properties']
+        content = (json.dumps({name: properties[name]['enum'][1]
+                               for name in ('interpretation', 'context')})
+                   if 'interpretation' in properties else raw)
+        result = response(content)
+        result.total_duration = 1_000_000_000
+        return result
+
+    client.chat.side_effect = generate
+    try:
+        messages = submit_message(session, initial_messages(), message)
+        assert messages[-1].status == 'prediction'
+        timing = messages[-1].timing
+        assert len(timing.provider_calls) == 2
+        assert all(call.succeeded and call.metrics.total_seconds == 1
+                   for call in timing.provider_calls)
+        assert len(timing.inference_calls) == 1
+        assert timing.inference_calls[0].succeeded
+        assert timing.seconds >= sum(call.seconds for call in timing.provider_calls)
+        predictor.assert_called_once()
+    finally:
+        session.close()

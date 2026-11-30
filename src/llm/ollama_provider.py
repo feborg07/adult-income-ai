@@ -8,6 +8,7 @@ import httpx
 
 from src.llm.config import LLMConfig
 from src.llm.provider import LLMProviderError
+from src.telemetry import measure_provider
 
 
 class OllamaProvider:
@@ -42,6 +43,11 @@ class OllamaProvider:
         schema: Mapping[str, Any] | None = None,
     ) -> str:
         """Request a complete response; retry only selected transient failures."""
+        with measure_provider() as timing:
+            return self._generate(messages, schema=schema, timing=timing)
+
+    def _generate(self, messages, *, schema, timing) -> str:
+        """Execute the unchanged validation and retry policy with numeric telemetry."""
         if not messages or any(
             not isinstance(message, Mapping)
             or set(message) != {"role", "content"}
@@ -62,6 +68,7 @@ class OllamaProvider:
         for attempt in range(config.max_retries + 1):
             retryable = False
             try:
+                timing.attempts += 1
                 response = self._client.chat(
                     model=config.model,
                     messages=[dict(message) for message in messages],
@@ -70,6 +77,7 @@ class OllamaProvider:
                     options=options,
                     think=config.think,
                 )
+                timing.capture(response)
                 # Truncated, incomplete or empty generations cannot be trusted.
                 content = response.message.content
                 if (

@@ -4,6 +4,7 @@
 !requirements-runtime.txt
 !src/
 !src/__init__.py
+!src/telemetry.py
 !src/app/
 !src/app/*.py
 !src/llm/
