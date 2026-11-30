@@ -1,0 +1,12 @@
+# Direct runtime dependencies; preserve approved model serialization versions.
+numpy==2.4.1
+pandas==3.0.0
+scipy==1.17.0
+scikit-learn==1.8.0
+joblib==1.6.0
+xgboost==3.2.0
+PyYAML==6.0.3
+ollama==0.6.3
+httpx==0.28.1
+pydantic==2.13.5
+streamlit==1.67.0

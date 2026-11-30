@@ -1,0 +1,33 @@
+# Deny by default: no datasets, reference binaries, credentials or dev outputs.
+**
+!Dockerfile
+!requirements-runtime.txt
+!src/
+!src/__init__.py
+!src/app/
+!src/app/*.py
+!src/llm/
+!src/llm/*.py
+!src/inference/
+!src/inference/*.py
+!src/data/
+!src/data/__init__.py
+!src/data/preprocess.py
+!src/models/
+!src/models/__init__.py
+!src/models/promote.py
+!src/models/tasks/
+!src/models/tasks/*.py
+!scripts/
+!scripts/__init__.py
+!scripts/manage_reference.py
+!configs/
+!configs/llm.yml
+!.streamlit/
+!.streamlit/config.toml
+# Defense in depth: never include caches or local environment files.
+**/__pycache__
+**/*.pyc
+**/.env
+**/.env.*
+**/secrets.toml
