@@ -8,8 +8,10 @@ import pytest
 from src.app.components import initial_messages, profile_progress, submit_message
 from src.app.controller import ApplicationController
 from src.app.prediction import current_prediction
-from src.inference.service import load_reference, predict
+from src.inference.service import PredictionError, load_reference, predict
 from src.llm.orchestrator import Application
+from src.llm.provider import LLMProviderError
+from src.llm.response_schema import CONTEXT_OPTIONS, interpretation_options
 
 
 PROFILE = {
@@ -48,7 +50,10 @@ class ScriptedProvider:
         self.calls += 1
         if not self.replies:
             raise AssertionError('Unexpected provider call')
-        return self.replies.popleft()
+        reply = self.replies.popleft()
+        if isinstance(reply, Exception):
+            raise reply
+        return reply
 
     def close(self):
         """Record explicit session resource release."""
@@ -267,3 +272,105 @@ def test_browser_malformed_provider_response(browser_factory):
         assert provider.calls == 1
     finally:
         app.session_state['adult_income_session'].close()
+
+
+def grounded_reply(result):
+    """Select valid non-default contextual sentences for a scripted response."""
+    return json.dumps({'interpretation': interpretation_options(result)[1],
+                       'context': CONTEXT_OPTIONS[1]})
+
+
+def test_corrected_profile_prediction_failure_and_recovery(application, reference, monkeypatch):
+    """Prevent stale UI predictions after a failed correction and retry real inference."""
+    import src.llm.orchestrator as engine
+
+    corrected = {**PROFILE, 'age': 38}
+    original = predict(reference, PROFILE)
+    expected = predict(reference, corrected)
+    marker = 'SYNTHETIC_PRIVATE_INFERENCE_FAILURE'
+    # Successful calls execute the actual service; only the middle call fails.
+    inference = Mock(side_effect=[None, PredictionError(marker), None])
+
+    def invoke(loaded, payload):
+        """Inject one failure while delegating every successful prediction."""
+        inference(loaded, payload)
+        return predict(loaded, payload)
+
+    monkeypatch.setattr(engine, 'predict', invoke)
+    provider = ScriptedProvider([
+        extraction(PROFILE), grounded_reply(original),
+        extraction({'age': 38}),
+        extraction({}), grounded_reply(expected),
+        extraction({}), grounded_reply(expected),
+    ])
+    session = ApplicationController(application, lambda: provider).new_session()
+    try:
+        messages = submit_message(session, initial_messages(), PROFILE_TEXT)
+        assert current_prediction(session.latest_result, messages[-1]) == original
+        assert messages[-1].source == 'llm'
+        assert interpretation_options(original)[1] in messages[-1].text
+        assert CONTEXT_OPTIONS[1] in messages[-1].text
+        messages = submit_message(session, messages, 'Correction: age 38')
+        assert messages[-1].status == 'error'
+        assert marker not in messages[-1].text
+        assert current_prediction(session.latest_result, messages[-1]) is None
+        assert session.profile_state.resolved['age'] == 38
+        assert profile_progress(session.profile_state)[0] == 12
+        messages = submit_message(session, messages, PREDICT_TEXT)
+        assert current_prediction(session.latest_result, messages[-1]) == expected
+        assert messages[-1].source == 'llm'
+        assert not session.latest_result.cached
+        messages = submit_message(session, messages, PREDICT_TEXT)
+        assert current_prediction(session.latest_result, messages[-1]) == expected
+        assert session.latest_result.cached
+        assert [call.args[1]['age'] for call in inference.call_args_list] == [42, 38, 38]
+        assert provider.calls == 7
+        assert not provider.replies
+    finally:
+        session.close()
+
+
+def test_complete_sessions_keep_independent_predictions(application, reference, monkeypatch):
+    """Isolate complete profiles, cached predictions and recovery across app sessions."""
+    import src.llm.orchestrator as engine
+
+    expected = predict(reference, PROFILE)
+    reply = grounded_reply(expected)
+    inference = Mock(wraps=predict)
+    monkeypatch.setattr(engine, 'predict', inference)
+    marker = 'SYNTHETIC_PRIVATE_PROVIDER_FAILURE'
+    first = ScriptedProvider([
+        extraction(PROFILE), reply,
+        LLMProviderError('timeout', marker),
+        extraction(PROFILE), reply,
+    ])
+    second = ScriptedProvider([extraction(PROFILE), reply, extraction({}), reply])
+    controller = ApplicationController(application, Mock(side_effect=[first, second]))
+    a, b = controller.new_session(), controller.new_session()
+    try:
+        a_messages = submit_message(a, initial_messages(), PROFILE_TEXT)
+        b_messages = submit_message(b, initial_messages(), PROFILE_TEXT)
+        assert current_prediction(a.latest_result, a_messages[-1]) == expected
+        assert current_prediction(b.latest_result, b_messages[-1]) == expected
+        assert not a.latest_result.cached and not b.latest_result.cached
+        assert inference.call_count == 2
+        a_messages = submit_message(a, a_messages, PREDICT_TEXT)
+        assert a_messages[-1].status == 'error'
+        assert marker not in a_messages[-1].text
+        assert current_prediction(a.latest_result, a_messages[-1]) is None
+        assert current_prediction(b.latest_result, b_messages[-1]) == expected
+        a.reset()
+        assert profile_progress(a.profile_state)[0] == 0
+        assert profile_progress(b.profile_state)[0] == 12
+        b_messages = submit_message(b, b_messages, PREDICT_TEXT)
+        assert current_prediction(b.latest_result, b_messages[-1]) == expected
+        assert b.latest_result.cached
+        a_messages = submit_message(a, initial_messages(), PROFILE_TEXT)
+        assert current_prediction(a.latest_result, a_messages[-1]) == expected
+        assert not a.latest_result.cached
+        assert inference.call_count == 3
+        assert not first.replies and not second.replies
+    finally:
+        a.close()
+        b.close()
+    assert first.closed and second.closed
