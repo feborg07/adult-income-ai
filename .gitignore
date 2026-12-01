@@ -140,3 +140,6 @@ htmlcov/
 
 # Local reference rollback history (publish reference versions through DVC).
 /models/reference_history/
+
+# temp folder
+/temp

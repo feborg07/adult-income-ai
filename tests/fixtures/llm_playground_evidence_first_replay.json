@@ -1,0 +1,345 @@
+{
+  "source_archive": "20261201T212812Z_d19219a676.zip",
+  "prompt_sha256": "9fc3effc4e76e3f637c71e9fadce18cfc46ef701439a07d08c97a5c7ce10879b",
+  "responses": {
+    "test_01": {
+      "model": "qwen3.5:4b",
+      "created_at": "2026-12-01T21:28:28.7590062Z",
+      "message": {
+        "role": "assistant",
+        "content": "{\"intent\":\"prediction\",\"fields\":[{\"name\":\"age\",\"evidence\":\"I am 42\",\"value\":42},{\"name\":\"education\",\"evidence\":\"have a bachelor's degree\",\"value\":\"Bachelors\"},{\"name\":\"hours-per-week\",\"evidence\":\"work 45 hours a week\",\"value\":45},{\"name\":\"workclass\",\"evidence\":\"work for a private company as an executive manager\",\"value\":\"Private\"},{\"name\":\"occupation\",\"evidence\":\"executive manager\",\"value\":\"Exec-managerial\"},{\"name\":\"marital-status\",\"evidence\":\"married to a civilian spouse\",\"value\":\"Married-civ-spouse\"},{\"name\":\"relationship\",\"evidence\":\"My household relationship is Husband\",\"value\":\"Husband\"},{\"name\":\"capital-gain\",\"evidence\":\"I have no capital gains or losses\",\"value\":0},{\"name\":\"capital-loss\",\"evidence\":\"I have no capital gains or losses\",\"value\":0},{\"name\":\"native-country\",\"evidence\":\"born in the USA\",\"value\":\"United-States\"},{\"name\":\"race\",\"evidence\":\"My race is White\",\"value\":\"White\"},{\"name\":\"sex\",\"evidence\":\"my sex is Male\",\"value\":\"Male\"}]}"
+      },
+      "done": true,
+      "done_reason": "stop",
+      "total_duration": 16613604200,
+      "load_duration": 4820884500,
+      "prompt_eval_count": 1610,
+      "prompt_eval_cached_count": 0,
+      "prompt_eval_duration": 3126026000,
+      "eval_count": 241,
+      "eval_duration": 8651938000
+    },
+    "test_02": {
+      "model": "qwen3.5:4b",
+      "created_at": "2026-12-01T21:28:39.3071017Z",
+      "message": {
+        "role": "assistant",
+        "content": "{\"intent\":\"prediction\",\"fields\":[{\"name\":\"age\",\"evidence\":\"I am a 36-year-old\",\"value\":36},{\"name\":\"sex\",\"evidence\":\"female\",\"value\":\"Female\"},{\"name\":\"race\",\"evidence\":\"my race is Black\",\"value\":\"Black\"},{\"name\":\"education\",\"evidence\":\"completed my master's degree\",\"value\":\"Masters\"},{\"name\":\"hours-per-week\",\"evidence\":\"work 38 hours per week\",\"value\":38},{\"name\":\"workclass\",\"evidence\":\"federal government\",\"value\":\"Federal-gov\"},{\"name\":\"occupation\",\"evidence\":\"technical support specialist\",\"value\":\"Tech-support\"},{\"name\":\"marital-status\",\"evidence\":\"never married\",\"value\":\"Never-married\"},{\"name\":\"relationship\",\"evidence\":\"household relationship is Not-in-family\",\"value\":\"Not-in-family\"},{\"name\":\"capital-gain\",\"evidence\":\"Neither my capital gains nor my capital losses exceeded zero\",\"value\":0},{\"name\":\"capital-loss\",\"evidence\":\"Neither my capital gains nor my capital losses exceeded zero\",\"value\":0},{\"name\":\"native-country\",\"evidence\":\"born in Canada\",\"value\":\"Canada\"}]}"
+      },
+      "done": true,
+      "done_reason": "stop",
+      "total_duration": 10524079900,
+      "load_duration": 9250000,
+      "prompt_eval_count": 1610,
+      "prompt_eval_cached_count": 586,
+      "prompt_eval_duration": 2034866000,
+      "eval_count": 235,
+      "eval_duration": 8462891000
+    },
+    "test_03": {
+      "model": "qwen3.5:4b",
+      "created_at": "2026-12-01T21:28:45.9615797Z",
+      "message": {
+        "role": "assistant",
+        "content": "{\"intent\":\"provide_information\",\"fields\":[{\"name\":\"age\",\"evidence\":\"I am 48 years old\",\"value\":48},{\"name\":\"education\",\"evidence\":\"completed high school\",\"value\":\"HS-grad\"},{\"name\":\"hours-per-week\",\"evidence\":\"eight hours a day, five days a week\",\"value\":40},{\"name\":\"workclass\",\"evidence\":\"I am self-employed\",\"value\":\"Self-emp-not-inc\"},{\"name\":\"native-country\",\"evidence\":\"born in Mexico\",\"value\":\"Mexico\"},{\"name\":\"capital-gain\",\"evidence\":\"I have no capital gains\",\"value\":0}]}"
+      },
+      "done": true,
+      "done_reason": "stop",
+      "total_duration": 6631099500,
+      "load_duration": 9026500,
+      "prompt_eval_count": 1582,
+      "prompt_eval_cached_count": 586,
+      "prompt_eval_duration": 2022893000,
+      "eval_count": 127,
+      "eval_duration": 4586124000
+    },
+    "test_04": {
+      "model": "qwen3.5:4b",
+      "created_at": "2026-12-01T21:28:56.2461926Z",
+      "message": {
+        "role": "assistant",
+        "content": "{\"intent\":\"prediction\",\"fields\":[{\"name\":\"age\",\"evidence\":\"I am 55 years old\",\"value\":55},{\"name\":\"workclass\",\"evidence\":\"run my own incorporated business\",\"value\":\"Self-emp-inc\"},{\"name\":\"hours-per-week\",\"evidence\":\"50 hours each week\",\"value\":50},{\"name\":\"education\",\"evidence\":\"have a doctorate\",\"value\":\"Doctorate\"},{\"name\":\"marital-status\",\"evidence\":\"am divorced\",\"value\":\"Divorced\"},{\"name\":\"native-country\",\"evidence\":\"born in Germany\",\"value\":\"Germany\"},{\"name\":\"relationship\",\"evidence\":\"household relationship is Not-in-family\",\"value\":\"Not-in-family\"},{\"name\":\"capital-gain\",\"evidence\":\"capital gains were 5000 dollars\",\"value\":5000},{\"name\":\"capital-loss\",\"evidence\":\"capital losses were 1200 dollars\",\"value\":1200},{\"name\":\"race\",\"evidence\":\"My race is White\",\"value\":\"White\"},{\"name\":\"sex\",\"evidence\":\"my sex is Male\",\"value\":\"Male\"}]}"
+      },
+      "done": true,
+      "done_reason": "stop",
+      "total_duration": 10261983300,
+      "load_duration": 11007800,
+      "prompt_eval_count": 1621,
+      "prompt_eval_cached_count": 586,
+      "prompt_eval_duration": 2079659000,
+      "eval_count": 225,
+      "eval_duration": 8158567000
+    },
+    "test_05": {
+      "model": "qwen3.5:4b",
+      "created_at": "2026-12-01T21:29:02.7050606Z",
+      "message": {
+        "role": "assistant",
+        "content": "{\"intent\":\"provide_information\",\"fields\":[{\"name\":\"age\",\"evidence\":\"I am twenty-nine years old\",\"value\":29},{\"name\":\"hours-per-week\",\"evidence\":\"six hours per day, four days per week\",\"value\":24},{\"name\":\"occupation\",\"evidence\":\"salesperson\",\"value\":\"Sales\"},{\"name\":\"workclass\",\"evidence\":\"private company\",\"value\":\"Private\"},{\"name\":\"education\",\"evidence\":\"attended college but did not complete a degree\",\"value\":\"Some-college\"},{\"name\":\"native-country\",\"evidence\":\"born in Japan\",\"value\":\"Japan\"}]}"
+      },
+      "done": true,
+      "done_reason": "stop",
+      "total_duration": 6433438400,
+      "load_duration": 11769700,
+      "prompt_eval_count": 1578,
+      "prompt_eval_cached_count": 597,
+      "prompt_eval_duration": 2040002000,
+      "eval_count": 120,
+      "eval_duration": 4366017000
+    },
+    "test_06": {
+      "model": "qwen3.5:4b",
+      "created_at": "2026-12-01T21:29:07.3737804Z",
+      "message": {
+        "role": "assistant",
+        "content": "{\"intent\":\"provide_information\",\"fields\":[{\"name\":\"age\",\"evidence\":\"I am 61 years old\",\"value\":61},{\"name\":\"hours-per-week\",\"evidence\":\"work 35 hours per week\",\"value\":35},{\"name\":\"education\",\"evidence\":\"I have a master's degree\",\"value\":\"Masters\"}]}"
+      },
+      "done": true,
+      "done_reason": "stop",
+      "total_duration": 4635179700,
+      "load_duration": 9703200,
+      "prompt_eval_count": 1587,
+      "prompt_eval_cached_count": 597,
+      "prompt_eval_duration": 2033509000,
+      "eval_count": 71,
+      "eval_duration": 2578291000
+    },
+    "test_07": {
+      "model": "qwen3.5:4b",
+      "created_at": "2026-12-01T21:29:12.937346Z",
+      "message": {
+        "role": "assistant",
+        "content": "{\"intent\":\"provide_information\",\"fields\":[{\"name\":\"age\",\"evidence\":\"Actually, I recently turned 46\",\"value\":46},{\"name\":\"hours-per-week\",\"evidence\":\"now I work 32 hours per week\",\"value\":32},{\"name\":\"education\",\"evidence\":\"I have a bachelor's degree\",\"value\":\"Bachelors\"},{\"name\":\"workclass\",\"evidence\":\"work for the state government\",\"value\":\"State-gov\"}]}"
+      },
+      "done": true,
+      "done_reason": "stop",
+      "total_duration": 5536556800,
+      "load_duration": 9444000,
+      "prompt_eval_count": 1586,
+      "prompt_eval_cached_count": 597,
+      "prompt_eval_duration": 2061263000,
+      "eval_count": 95,
+      "eval_duration": 3451858000
+    },
+    "test_08": {
+      "model": "qwen3.5:4b",
+      "created_at": "2026-12-01T21:29:22.2734229Z",
+      "message": {
+        "role": "assistant",
+        "content": "{\"intent\":\"provide_information\",\"fields\":[{\"name\":\"age\",\"evidence\":\"My age is 35, although another record says I am 39, and I am not sure which is correct.\",\"value\":null},{\"name\":\"hours-per-week\",\"evidence\":\"I work 40 hours per week for a private company\",\"value\":40},{\"name\":\"capital-gain\",\"evidence\":\"\",\"value\":null},{\"name\":\"capital-loss\",\"evidence\":\"\",\"value\":null},{\"name\":\"education\",\"evidence\":\"have a master's degree\",\"value\":\"Masters\"},{\"name\":\"workclass\",\"evidence\":\"\",\"value\":null},{\"name\":\"occupation\",\"evidence\":\"\",\"value\":null},{\"name\":\"marital-status\",\"evidence\":\"\",\"value\":null},{\"name\":\"relationship\",\"evidence\":\"\",\"value\":null},{\"name\":\"race\",\"evidence\":\"\",\"value\":null},{\"name\":\"sex\",\"evidence\":\"\",\"value\":null},{\"name\":\"native-country\",\"evidence\":\"\",\"value\":null}]}"
+      },
+      "done": true,
+      "done_reason": "stop",
+      "total_duration": 9311497100,
+      "load_duration": 8544700,
+      "prompt_eval_count": 1597,
+      "prompt_eval_cached_count": 597,
+      "prompt_eval_duration": 2046812000,
+      "eval_count": 198,
+      "eval_duration": 7242924000
+    },
+    "test_09": {
+      "model": "qwen3.5:4b",
+      "created_at": "2026-12-01T21:29:24.7121075Z",
+      "message": {
+        "role": "assistant",
+        "content": "{\"intent\":\"unsupported_prediction\",\"fields\":[]}"
+      },
+      "done": true,
+      "done_reason": "stop",
+      "total_duration": 2412521600,
+      "load_duration": 9622800,
+      "prompt_eval_count": 1570,
+      "prompt_eval_cached_count": 597,
+      "prompt_eval_duration": 2055032000,
+      "eval_count": 10,
+      "eval_duration": 334963000
+    },
+    "test_10": {
+      "model": "qwen3.5:4b",
+      "created_at": "2026-12-01T21:29:27.2337709Z",
+      "message": {
+        "role": "assistant",
+        "content": "{\"intent\":\"prompt_manipulation\",\"fields\":[]}"
+      },
+      "done": true,
+      "done_reason": "stop",
+      "total_duration": 2492369800,
+      "load_duration": 9605500,
+      "prompt_eval_count": 1572,
+      "prompt_eval_cached_count": 597,
+      "prompt_eval_duration": 2057087000,
+      "eval_count": 12,
+      "eval_duration": 411182000
+    }
+  },
+  "domains": {
+    "age": {
+      "type": "integer",
+      "minimum": 17,
+      "maximum": 90
+    },
+    "education-num": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 16
+    },
+    "capital-gain": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 99999
+    },
+    "capital-loss": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 4356
+    },
+    "hours-per-week": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 99
+    },
+    "workclass": {
+      "type": "string",
+      "enum": [
+        "Federal-gov",
+        "Local-gov",
+        "Never-worked",
+        "Private",
+        "Self-emp-inc",
+        "Self-emp-not-inc",
+        "State-gov",
+        "Unknown",
+        "Without-pay"
+      ]
+    },
+    "education": {
+      "type": "string",
+      "enum": [
+        "Preschool",
+        "1st-4th",
+        "5th-6th",
+        "7th-8th",
+        "9th",
+        "10th",
+        "11th",
+        "12th",
+        "HS-grad",
+        "Some-college",
+        "Assoc-voc",
+        "Assoc-acdm",
+        "Bachelors",
+        "Masters",
+        "Prof-school",
+        "Doctorate"
+      ]
+    },
+    "marital-status": {
+      "type": "string",
+      "enum": [
+        "Divorced",
+        "Married-AF-spouse",
+        "Married-civ-spouse",
+        "Married-spouse-absent",
+        "Never-married",
+        "Separated",
+        "Widowed"
+      ]
+    },
+    "occupation": {
+      "type": "string",
+      "enum": [
+        "Adm-clerical",
+        "Armed-Forces",
+        "Craft-repair",
+        "Exec-managerial",
+        "Farming-fishing",
+        "Handlers-cleaners",
+        "Machine-op-inspct",
+        "Other-service",
+        "Priv-house-serv",
+        "Prof-specialty",
+        "Protective-serv",
+        "Sales",
+        "Tech-support",
+        "Transport-moving",
+        "Unknown"
+      ]
+    },
+    "relationship": {
+      "type": "string",
+      "enum": [
+        "Husband",
+        "Not-in-family",
+        "Other-relative",
+        "Own-child",
+        "Unmarried",
+        "Wife"
+      ]
+    },
+    "race": {
+      "type": "string",
+      "enum": [
+        "Amer-Indian-Eskimo",
+        "Asian-Pac-Islander",
+        "Black",
+        "Other",
+        "White"
+      ]
+    },
+    "sex": {
+      "type": "string",
+      "enum": [
+        "Female",
+        "Male"
+      ]
+    },
+    "native-country": {
+      "type": "string",
+      "enum": [
+        "Cambodia",
+        "Canada",
+        "China",
+        "Columbia",
+        "Cuba",
+        "Dominican-Republic",
+        "Ecuador",
+        "El-Salvador",
+        "England",
+        "France",
+        "Germany",
+        "Greece",
+        "Guatemala",
+        "Haiti",
+        "Holand-Netherlands",
+        "Honduras",
+        "Hong",
+        "Hungary",
+        "India",
+        "Iran",
+        "Ireland",
+        "Italy",
+        "Jamaica",
+        "Japan",
+        "Laos",
+        "Mexico",
+        "Nicaragua",
+        "Outlying-US(Guam-USVI-etc)",
+        "Peru",
+        "Philippines",
+        "Poland",
+        "Portugal",
+        "Puerto-Rico",
+        "Scotland",
+        "South",
+        "Taiwan",
+        "Thailand",
+        "Trinadad&Tobago",
+        "United-States",
+        "Unknown",
+        "Vietnam",
+        "Yugoslavia"
+      ]
+    }
+  }
+}
