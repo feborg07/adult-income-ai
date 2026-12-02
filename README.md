@@ -79,6 +79,7 @@ Answer the remaining questions, or switch to **Guided form** in the sidebar. For
 - [9. Testing and CI](#9-testing-and-ci)
 - [10. Developer tools](#10-developer-tools)
 - [11. Scope and limitations](#11-scope-and-limitations)
+- [12. Reflection and future improvements](#12-reflection-and-future-improvements)
 
 ## 1. Project overview
 
@@ -563,6 +564,21 @@ The application uses the approved XGBoost `model-v2.0.0` release, with baseline 
 
 Git versions source, configurations, tests and DVC pointers. DVC/S3 stores the raw data and reference bundle, including the complete Joblib pipeline, metadata and approved evaluation evidence. Inference validates identity, integrity and schema before using the trusted fitted model. The 12 user inputs map to 13 required raw columns and 53 transformed features. Do not deserialize untrusted Joblib files.
 
+### Approved reference performance
+
+The following metrics describe the fixed approved XGBoost release on the full historical test partition of 9,764 observations.
+
+| Metric | Value |
+|---|---:|
+| Accuracy | 0.853339 |
+| Precision | 0.669035 |
+| Recall | 0.765839 |
+| F1 | 0.714172 |
+| PR-AUC (average precision) | 0.822563 |
+| ROC-AUC | 0.926027 |
+
+Positive-class F1 is the primary selection metric because of class imbalance. The reference achieved an F1 of 0.737243 on the common unseen-vector subset of 7,737 historical test observations. This subset excludes retained predictor vectors found in the original training or validation partitions; it is not an independent external dataset.
+
 ### Candidate evaluation and promotion
 
 A successful training run does not alter the active reference. To create a future release, review the CV results and prepare a new frozen shortlist plan, fit and validate the shortlist, review the preflight digest, then explicitly authorize historical test evaluation. Review subgroup fairness and paired drift/robustness evidence before authorizing promotion. Promotion requires a separate confirmation digest, and publishing requires authorized DVC write access plus a new Git release tag.
@@ -647,3 +663,11 @@ docs/                  Technical component and reference lifecycle documentation
 - The local LLM is imperfect: independent held-out conversational evaluation did not meet autonomous acceptance gates. This educational MVP deliberately uses explicit user review and a guided fallback rather than claiming reliable autonomous extraction. Not all free-text wording, occupations or country aliases can be normalized.
 - Docker deployment is local, with no public authentication or production multi-tenant security guarantees. Native/container runtime settings and hardware affect latency. The application does not implement RAG, fine-tuning or a public prediction API.
 - No automatic reference promotion, online retraining or live drift collection is performed. The user can decline required information and stop; use fictional data rather than inventing real attributes to satisfy the model.
+
+## 12. Reflection and future improvements
+
+Developing this project reinforced the importance of treating machine learning as a complete, reproducible lifecycle rather than an isolated model-training exercise. Separating preprocessing, experimentation, evaluation, promotion and inference made it possible to extend the system without replacing its existing foundation. The model experiments also demonstrated that more sophisticated algorithms and larger hyperparameter searches do not necessarily produce substantial improvements in generalization.
+
+The most challenging part was translating unconstrained natural language into reliable model inputs. Prompt optimization and deterministic validation improved extraction, but independent conversational testing exposed remaining semantic errors. The decision to require explicit profile confirmation and offer a guided form illustrates a central engineering lesson: system reliability depends on validation and interaction design, not solely on the accuracy of the LLM.
+
+With more time, I would prioritize independent conversational evaluation, better contextual extraction and clarification, and systematic latency benchmarking across hardware configurations. On the predictive side, I would investigate newer representative data, independent external validation, probability calibration and subgroup performance, including the impact of removing sensitive attributes. These improvements would require controlled experiments and a new approval process rather than changes to the existing reference without evidence.
