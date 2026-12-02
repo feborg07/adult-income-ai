@@ -20,7 +20,7 @@ def test_extraction_provider_contract(schema):
         "evidence": {"age": "35", "education": "bachelor's degree", "hours-per-week": "40 hours"},
     })
     message = "I am 35, have a bachelor's degree, and work 40 hours per week."
-    result = FeatureExtractor(provider, schema).extract(message)
+    result = FeatureExtractor(provider, schema, legacy=True).extract(message)
     assert dict(result.resolved) == {"age": 35, "education": "Bachelors", "hours-per-week": 40}
     assert len(result.missing) == 9
     args, kwargs = provider.generate.call_args
@@ -35,7 +35,7 @@ def test_invalid_message(schema, message):
     """Reject invalid user messages without calling the provider."""
     provider = Mock(spec=LLMProvider)
     with pytest.raises(ExtractionError):
-        FeatureExtractor(provider, schema).extract(message)
+        FeatureExtractor(provider, schema, legacy=True).extract(message)
     provider.generate.assert_not_called()
 
 
@@ -44,7 +44,7 @@ def test_provider_error_propagation(schema):
     provider = Mock(spec=LLMProvider)
     provider.generate.side_effect = LLMProviderError("timeout", "Local request timed out.")
     with pytest.raises(LLMProviderError) as exc:
-        FeatureExtractor(provider, schema).extract("I am 35")
+        FeatureExtractor(provider, schema, legacy=True).extract("I am 35")
     assert exc.value.code == "timeout"
 
 
@@ -53,7 +53,7 @@ def test_malformed_provider_result(schema):
     provider = Mock(spec=LLMProvider)
     provider.generate.return_value = '{"intent": "provide_information", "resolved":{"age":35},"evidence":{"age":"35"}}'
     with pytest.raises(ExtractionError):
-        FeatureExtractor(provider, schema).extract("Hello")
+        FeatureExtractor(provider, schema, legacy=True).extract("Hello")
 
 
 def test_no_conversation_state(schema):
@@ -63,7 +63,7 @@ def test_no_conversation_state(schema):
         '{"intent": "provide_information", "resolved":{"age":35},"evidence":{"age":"35"}}',
         '{"intent": "greeting", "resolved":{},"evidence":{}}',
     ]
-    extractor = FeatureExtractor(provider, schema)
+    extractor = FeatureExtractor(provider, schema, legacy=True)
     assert extractor.extract("35").resolved["age"] == 35
     assert not extractor.extract("Hello").resolved
     assert len(provider.generate.call_args.args[0]) == 2

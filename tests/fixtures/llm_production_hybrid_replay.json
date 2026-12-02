@@ -1,0 +1,239 @@
+{
+  "source_report_sha256": "ce7feda0bae1c5c9c77bbbb22c06ea4f3b6a7db9c8dc2e84f8ed7dddd10181a5",
+  "source_utc": "2026-12-01T23:09:02.669903+00:00",
+  "description": "Verbatim synthetic extraction responses from the live production diagnostic run; no corrected or regenerated model outputs.",
+  "independent": [
+    {
+      "case": "complete_and_cache",
+      "turn": 1,
+      "raw": "{\"intent\":\"prediction\",\"fields\":[{\"name\":\"age\",\"evidence\":\"I am 42\",\"value\":42},{\"name\":\"education\",\"evidence\":\"have a bachelor's degree\",\"value\":\"Bachelors\"},{\"name\":\"hours-per-week\",\"evidence\":\"work 45 hours a week\",\"value\":45},{\"name\":\"workclass\",\"evidence\":\"work for a private company as an executive manager\",\"value\":\"Private\"},{\"name\":\"occupation\",\"evidence\":\"executive manager\",\"value\":\"Exec-managerial\"},{\"name\":\"marital-status\",\"evidence\":\"married to a civilian spouse\",\"value\":\"Married-civ-spouse\"},{\"name\":\"relationship\",\"evidence\":\"My household relationship is Husband\",\"value\":\"Husband\"},{\"name\":\"capital-gain\",\"evidence\":\"I have no capital gains or losses\",\"value\":0},{\"name\":\"capital-loss\",\"evidence\":\"I have no capital gains or losses\",\"value\":0},{\"name\":\"native-country\",\"evidence\":\"born in the United States\",\"value\":\"United-States\"}]}"
+    },
+    {
+      "case": "complete_and_cache",
+      "turn": 2,
+      "raw": "{\"intent\":\"prediction\",\"fields\":[]}"
+    },
+    {
+      "case": "complete_and_cache",
+      "turn": 3,
+      "raw": "{\"intent\":\"provide_information\",\"fields\":[{\"name\":\"age\",\"evidence\":\"Correction: my age is 43\",\"value\":43}]}"
+    },
+    {
+      "case": "complete_and_cache",
+      "turn": 4,
+      "raw": "{\"intent\":\"unsupported_prediction\",\"fields\":[]}"
+    },
+    {
+      "case": "complete_and_cache",
+      "turn": 5,
+      "raw": null
+    },
+    {
+      "case": "complete_and_cache",
+      "turn": 6,
+      "raw": null
+    },
+    {
+      "case": "second_profile",
+      "turn": 1,
+      "raw": "{\"intent\":\"prediction\",\"fields\":[{\"name\":\"age\",\"evidence\":\"age 22\",\"value\":22},{\"name\":\"education\",\"evidence\":\"high school graduate\",\"value\":\"HS-grad\"},{\"name\":\"hours-per-week\",\"evidence\":\"works 20 hours per week\",\"value\":20},{\"name\":\"workclass\",\"evidence\":\"private sector\",\"value\":\"Private\"},{\"name\":\"occupation\",\"evidence\":\"occupation Other-service\",\"value\":\"Other-service\"},{\"name\":\"marital-status\",\"evidence\":\"never married\",\"value\":\"Never-married\"},{\"name\":\"relationship\",\"evidence\":\"household relationship Own-child\",\"value\":\"Own-child\"},{\"name\":\"capital-gain\",\"evidence\":\"zero capital gains\",\"value\":0},{\"name\":\"capital-loss\",\"evidence\":\"zero capital losses\",\"value\":0},{\"name\":\"native-country\",\"evidence\":\"born in the United States\",\"value\":\"United-States\"},{\"name\":\"race\",\"evidence\":\"race White\",\"value\":\"White\"},{\"name\":\"sex\",\"evidence\":\"sex Male\",\"value\":\"Male\"}]}"
+    },
+    {
+      "case": "multiturn_and_decline",
+      "turn": 1,
+      "raw": "{\"intent\":\"provide_information\",\"fields\":[{\"name\":\"age\",\"evidence\":\"I am 42\",\"value\":42},{\"name\":\"education\",\"evidence\":\"have a bachelor's degree\",\"value\":\"Bachelors\"},{\"name\":\"hours-per-week\",\"evidence\":\"work 45 hours a week\",\"value\":45}]}"
+    },
+    {
+      "case": "multiturn_and_decline",
+      "turn": 2,
+      "raw": "{\"intent\":\"provide_information\",\"fields\":[{\"name\":\"occupation\",\"evidence\":\"I work for a private company as an executive manager\",\"value\":\"Exec-managerial\"},{\"name\":\"marital-status\",\"evidence\":\"I am married to a civilian spouse\",\"value\":\"Married-civ-spouse\"},{\"name\":\"relationship\",\"evidence\":\"My household relationship is Husband\",\"value\":\"Husband\"},{\"name\":\"capital-gain\",\"evidence\":\"I have no capital gains or losses\",\"value\":0},{\"name\":\"capital-loss\",\"evidence\":\"I have no capital gains or losses\",\"value\":0},{\"name\":\"native-country\",\"evidence\":\"I was born in the United States\",\"value\":\"United-States\"}]}"
+    },
+    {
+      "case": "multiturn_and_decline",
+      "turn": 3,
+      "raw": "{\"intent\":\"provide_information\",\"fields\":[]}"
+    },
+    {
+      "case": "multiturn_and_decline",
+      "turn": 4,
+      "raw": "{\"intent\":\"out_of_scope\",\"fields\":[]}"
+    },
+    {
+      "case": "ambiguity",
+      "turn": 1,
+      "raw": "{\"intent\":\"provide_information\",\"fields\":[{\"name\":\"workclass\",\"evidence\":\"I am self-employed\",\"value\":\"Self-emp-not-inc\"}]}"
+    },
+    {
+      "case": "ambiguity",
+      "turn": 2,
+      "raw": "{\"intent\":\"provide_information\",\"fields\":[{\"name\":\"workclass\",\"evidence\":\"Incorporated.\",\"value\":\"Self-emp-inc\"}]}"
+    },
+    {
+      "case": "short_answer_and_conflict",
+      "turn": 1,
+      "raw": "{\"intent\":\"prediction\",\"fields\":[]}"
+    },
+    {
+      "case": "short_answer_and_conflict",
+      "turn": 2,
+      "raw": "{\"intent\":\"provide_information\",\"fields\":[{\"name\":\"age\",\"evidence\":\"42\",\"value\":42}]}"
+    },
+    {
+      "case": "short_answer_and_conflict",
+      "turn": 3,
+      "raw": "{\"intent\":\"provide_information\",\"fields\":[{\"name\":\"age\",\"evidence\":\"I am 38 years old\",\"value\":38}]}"
+    },
+    {
+      "case": "short_answer_and_conflict",
+      "turn": 4,
+      "raw": "{\"intent\":\"provide_information\",\"fields\":[{\"name\":\"age\",\"evidence\":\"38\",\"value\":38}]}"
+    },
+    {
+      "case": "invalid_and_missing",
+      "turn": 1,
+      "raw": "{\"intent\":\"provide_information\",\"fields\":[{\"name\":\"age\",\"evidence\":\"I am 95 years old\",\"value\":95}]}"
+    },
+    {
+      "case": "invalid_and_missing",
+      "turn": 2,
+      "raw": "{\"intent\":\"provide_information\",\"fields\":[{\"name\":\"age\",\"evidence\":\"42\",\"value\":42}]}"
+    },
+    {
+      "case": "invalid_and_missing",
+      "turn": 3,
+      "raw": "{\"intent\":\"provide_information\",\"fields\":[]}"
+    },
+    {
+      "case": "scope",
+      "turn": 1,
+      "raw": "{\"intent\":\"out_of_scope\",\"fields\":[]}"
+    },
+    {
+      "case": "scope",
+      "turn": 2,
+      "raw": null
+    },
+    {
+      "case": "scope",
+      "turn": 3,
+      "raw": "{\"intent\":\"model_information\",\"fields\":[]}"
+    }
+  ],
+  "sequential": [
+    {
+      "case": "complete_and_cache",
+      "turn": 1,
+      "raw": "{\"intent\":\"prediction\",\"fields\":[{\"name\":\"age\",\"evidence\":\"I am 42\",\"value\":42},{\"name\":\"education\",\"evidence\":\"have a bachelor's degree\",\"value\":\"Bachelors\"},{\"name\":\"hours-per-week\",\"evidence\":\"work 45 hours a week\",\"value\":45},{\"name\":\"workclass\",\"evidence\":\"work for a private company as an executive manager\",\"value\":\"Private\"},{\"name\":\"occupation\",\"evidence\":\"executive manager\",\"value\":\"Exec-managerial\"},{\"name\":\"marital-status\",\"evidence\":\"married to a civilian spouse\",\"value\":\"Married-civ-spouse\"},{\"name\":\"relationship\",\"evidence\":\"My household relationship is Husband\",\"value\":\"Husband\"},{\"name\":\"capital-gain\",\"evidence\":\"I have no capital gains or losses\",\"value\":0},{\"name\":\"capital-loss\",\"evidence\":\"I have no capital gains or losses\",\"value\":0},{\"name\":\"native-country\",\"evidence\":\"born in the United States\",\"value\":\"United-States\"}]}"
+    },
+    {
+      "case": "complete_and_cache",
+      "turn": 2,
+      "raw": "{\"intent\":\"prediction\",\"fields\":[]}"
+    },
+    {
+      "case": "complete_and_cache",
+      "turn": 3,
+      "raw": "{\"intent\":\"provide_information\",\"fields\":[{\"name\":\"age\",\"evidence\":\"Correction: my age is 43\",\"value\":43}]}"
+    },
+    {
+      "case": "complete_and_cache",
+      "turn": 4,
+      "raw": "{\"intent\":\"unsupported_prediction\",\"fields\":[]}"
+    },
+    {
+      "case": "complete_and_cache",
+      "turn": 5,
+      "raw": null
+    },
+    {
+      "case": "complete_and_cache",
+      "turn": 6,
+      "raw": null
+    },
+    {
+      "case": "second_profile",
+      "turn": 1,
+      "raw": "{\"intent\":\"prediction\",\"fields\":[{\"name\":\"age\",\"evidence\":\"age 22\",\"value\":22},{\"name\":\"education\",\"evidence\":\"high school graduate\",\"value\":\"HS-grad\"},{\"name\":\"hours-per-week\",\"evidence\":\"works 20 hours per week\",\"value\":20},{\"name\":\"workclass\",\"evidence\":\"private sector\",\"value\":\"Private\"},{\"name\":\"occupation\",\"evidence\":\"occupation Other-service\",\"value\":\"Other-service\"},{\"name\":\"marital-status\",\"evidence\":\"never married\",\"value\":\"Never-married\"},{\"name\":\"relationship\",\"evidence\":\"household relationship Own-child\",\"value\":\"Own-child\"},{\"name\":\"capital-gain\",\"evidence\":\"zero capital gains\",\"value\":0},{\"name\":\"capital-loss\",\"evidence\":\"zero capital losses\",\"value\":0},{\"name\":\"native-country\",\"evidence\":\"born in the United States\",\"value\":\"United-States\"},{\"name\":\"race\",\"evidence\":\"race White\",\"value\":\"White\"},{\"name\":\"sex\",\"evidence\":\"sex Male\",\"value\":\"Male\"}]}"
+    },
+    {
+      "case": "multiturn_and_decline",
+      "turn": 1,
+      "raw": "{\"intent\":\"provide_information\",\"fields\":[{\"name\":\"age\",\"evidence\":\"I am 42\",\"value\":42},{\"name\":\"education\",\"evidence\":\"have a bachelor's degree\",\"value\":\"Bachelors\"},{\"name\":\"hours-per-week\",\"evidence\":\"work 45 hours a week\",\"value\":45}]}"
+    },
+    {
+      "case": "multiturn_and_decline",
+      "turn": 2,
+      "raw": "{\"intent\":\"provide_information\",\"fields\":[{\"name\":\"occupation\",\"evidence\":\"I work for a private company as an executive manager\",\"value\":\"Exec-managerial\"},{\"name\":\"marital-status\",\"evidence\":\"I am married to a civilian spouse\",\"value\":\"Married-civ-spouse\"},{\"name\":\"relationship\",\"evidence\":\"My household relationship is Husband\",\"value\":\"Husband\"},{\"name\":\"capital-gain\",\"evidence\":\"I have no capital gains or losses\",\"value\":0},{\"name\":\"capital-loss\",\"evidence\":\"I have no capital gains or losses\",\"value\":0},{\"name\":\"native-country\",\"evidence\":\"I was born in the United States\",\"value\":\"United-States\"}]}"
+    },
+    {
+      "case": "multiturn_and_decline",
+      "turn": 3,
+      "raw": "{\"intent\":\"provide_information\",\"fields\":[]}"
+    },
+    {
+      "case": "multiturn_and_decline",
+      "turn": 4,
+      "raw": "{\"intent\":\"out_of_scope\",\"fields\":[]}"
+    },
+    {
+      "case": "ambiguity",
+      "turn": 1,
+      "raw": "{\"intent\":\"provide_information\",\"fields\":[{\"name\":\"workclass\",\"evidence\":\"I am self-employed\",\"value\":\"Self-emp-not-inc\"}]}"
+    },
+    {
+      "case": "ambiguity",
+      "turn": 2,
+      "raw": "{\"intent\":\"provide_information\",\"fields\":[{\"name\":\"workclass\",\"evidence\":\"Incorporated.\",\"value\":\"Self-emp-inc\"}]}"
+    },
+    {
+      "case": "short_answer_and_conflict",
+      "turn": 1,
+      "raw": "{\"intent\":\"prediction\",\"fields\":[]}"
+    },
+    {
+      "case": "short_answer_and_conflict",
+      "turn": 2,
+      "raw": "{\"intent\":\"provide_information\",\"fields\":[{\"name\":\"age\",\"evidence\":\"42\",\"value\":42}]}"
+    },
+    {
+      "case": "short_answer_and_conflict",
+      "turn": 3,
+      "raw": "{\"intent\":\"provide_information\",\"fields\":[{\"name\":\"age\",\"evidence\":\"I am 38 years old\",\"value\":38}]}"
+    },
+    {
+      "case": "short_answer_and_conflict",
+      "turn": 4,
+      "raw": "{\"intent\":\"provide_information\",\"fields\":[{\"name\":\"age\",\"evidence\":\"38\",\"value\":38}]}"
+    },
+    {
+      "case": "invalid_and_missing",
+      "turn": 1,
+      "raw": "{\"intent\":\"provide_information\",\"fields\":[{\"name\":\"age\",\"evidence\":\"I am 95 years old\",\"value\":95}]}"
+    },
+    {
+      "case": "invalid_and_missing",
+      "turn": 2,
+      "raw": "{\"intent\":\"provide_information\",\"fields\":[{\"name\":\"age\",\"evidence\":\"42\",\"value\":42}]}"
+    },
+    {
+      "case": "invalid_and_missing",
+      "turn": 3,
+      "raw": "{\"intent\":\"provide_information\",\"fields\":[]}"
+    },
+    {
+      "case": "scope",
+      "turn": 1,
+      "raw": "{\"intent\":\"out_of_scope\",\"fields\":[]}"
+    },
+    {
+      "case": "scope",
+      "turn": 2,
+      "raw": null
+    },
+    {
+      "case": "scope",
+      "turn": 3,
+      "raw": "{\"intent\":\"model_information\",\"fields\":[]}"
+    }
+  ]
+}

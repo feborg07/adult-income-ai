@@ -58,7 +58,7 @@ def test_interactive_session(schema, monkeypatch, capsys):
     """Exercise inspection, state accumulation and reset through the real orchestrator."""
     runtime = Mock()
     runtime.generate.return_value = json.dumps({
-        'intent': 'provide_information', 'resolved': {'age': 42}, 'evidence': {'age': '42'},
+        'intent': 'provide_information', 'fields': [{'name': 'age', 'evidence': '42', 'value': 42}],
     })
     provider = ConsoleProvider(runtime, schema)
     reference = LoadedReference(Mock(), schema, 0.36, 1, 'xgboost', 'baseline',

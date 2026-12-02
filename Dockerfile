@@ -26,6 +26,7 @@ COPY scripts/ ./scripts/
 COPY configs/llm.yml ./configs/llm.yml
 COPY .streamlit/config.toml ./.streamlit/config.toml
 COPY docker/verify_reference.py ./docker/verify_reference.py
+COPY configs/prompts/v3.0-array-evidence-first.txt ./configs/prompts/v3.0-array-evidence-first.txt
 
 USER 10001:10001
 EXPOSE 8501

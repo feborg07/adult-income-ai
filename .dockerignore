@@ -24,6 +24,8 @@
 !scripts/manage_reference.py
 !configs/
 !configs/llm.yml
+!configs/prompts/
+!configs/prompts/v3.0-array-evidence-first.txt
 !.streamlit/
 !.streamlit/config.toml
 !docker/

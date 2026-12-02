@@ -95,10 +95,10 @@ def test_invalid_messages(fake_sdk, messages):
 
 
 def test_invalid_schema(fake_sdk):
-    """Reject a non-mapping structured-output schema."""
+    """Reject formats other than generic JSON, a mapping, or None."""
     _, client = fake_sdk
     with pytest.raises(LLMProviderError) as error:
-        make_provider().generate(MESSAGES, schema="json")
+        make_provider().generate(MESSAGES, schema="xml")
     assert error.value.code == "invalid_request"
     client.chat.assert_not_called()
 

@@ -6,6 +6,7 @@ from typing import Literal
 from src.inference.service import PredictionResult
 from src.llm.prompts import build_response_prompt
 from src.llm.provider import LLMProvider, LLMProviderError
+from src.llm.diagnostics import raw_output, event
 from src.llm.response_schema import (
     CONTEXT_OPTIONS, ResponseValidationError, build_response_schema,
     interpretation_options, parse_response,
@@ -60,8 +61,10 @@ class ResponseGenerator:
                  {"role": "user", "content": "Present the approved prediction."}],
                 schema=build_response_schema(result),
             )
+            raw_output("response_generation", raw)
             payload = parse_response(raw, result)
-        except (LLMProviderError, ResponseValidationError):
+        except (LLMProviderError, ResponseValidationError) as exc:
+            event("response_fallback", reason=type(exc).__name__)
             # A response failure is not an inference failure; preserve the real result.
             return GeneratedResponse(render_response(
                 result, interpretation_options(result)[0], CONTEXT_OPTIONS[0],

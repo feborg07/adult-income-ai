@@ -51,7 +51,7 @@ def runtime(schema, monkeypatch):
     predictor = Mock(return_value=result)
     monkeypatch.setattr(orchestrator, "load_reference", loader)
     monkeypatch.setattr(orchestrator, "predict", predictor)
-    app = orchestrator.Application()
+    app = orchestrator.Application(legacy=True, require_review=False)
     provider = Mock(spec=LLMProvider)
     return app, app.new_session(provider), provider, predictor, loader, reference
 

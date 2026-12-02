@@ -3,15 +3,17 @@
 import argparse
 from dataclasses import replace
 import json
+import re
 from time import perf_counter
+from collections.abc import Mapping
 
 from src.inference.service import ReferenceLoadError, load_reference
+from src.llm.array_extraction import build_production_array_prompt, parse_array_extraction
 from src.llm.config import LLMConfigError, load_llm_config
 from src.llm.extraction_schema import (
-    ExtractionError, build_extraction_schema, parse_extraction,
+    ExtractionError, parse_extraction,
 )
 from src.llm.orchestrator import ConversationOrchestrator
-from src.llm.prompts import build_extraction_prompt
 from src.llm.provider import LLMProviderError, build_provider
 
 
@@ -37,7 +39,7 @@ class ConsoleProvider:
 
     def generate(self, messages, *, schema=None):
         """Print raw output and parser results, then return the original response."""
-        extraction = 'intent' in (schema or {}).get('properties', {})
+        extraction = schema == 'json' or (isinstance(schema, Mapping) and 'intent' in schema.get('properties', {}))
         kind = 'Extraction' if extraction else 'Response generation'
         print(f'\n[{kind} request]')
         if self.show_request:
@@ -53,13 +55,16 @@ class ConsoleProvider:
         print('[Raw LLM response]')
         print(safe_text(raw))
         if extraction:
-            self.show_validation(raw, messages[-1]['content'])
+            context = re.search(r'The application asked about ([\w-]+)\.', messages[0]['content'])
+            self.show_validation(raw, messages[-1]['content'], array=schema == 'json',
+                                 pending_field=context.group(1) if context else None)
         return raw
 
-    def show_validation(self, raw, message):
+    def show_validation(self, raw, message, *, array=False, pending_field=None):
         """Replay the production parser for observation, not for state mutation."""
         try:
-            result = parse_extraction(raw, self.input_schema, message)
+            result = (parse_array_extraction(raw, self.input_schema, message, pending_field=pending_field)
+                      if array else parse_extraction(raw, self.input_schema, message))
         except ExtractionError as exc:
             print(f'[Extraction rejected: {safe_text(str(exc))}]')
             return
@@ -89,7 +94,7 @@ def show_state(state):
 def interact(session, provider, schema):
     """Run one interactive session; local inspection commands never reach the model."""
     print('Use fictional profiles only. Console output may remain in terminal history.')
-    print('Commands: :prompt, :schema, :request, :state, :quit; reset clears the profile.')
+    print('Commands: :prompt, :schema, :request, :state, :review, :confirm, :quit; reset clears the profile.')
     while True:
         try:
             message = input('\nYou> ')
@@ -103,10 +108,11 @@ def interact(session, provider, schema):
             return
         if command == ':prompt':
             print('[Base extraction system prompt; excludes dynamic pending context]')
-            print(build_extraction_prompt(schema))
+            print(build_production_array_prompt())
             continue
         if command == ':schema':
-            show_json(build_extraction_schema(schema))
+            show_json({'format': 'json', 'contract': 'evidence-first array',
+                       'canonical_validation': 'field-level plus whole envelope'})
             continue
         if command == ':request':
             provider.show_request = not provider.show_request
@@ -115,11 +121,22 @@ def interact(session, provider, schema):
         if command == ':state':
             show_state(session.state)
             continue
-        result = session.submit(message)
+        if command == ':review':
+            result = session.reopen_review()
+        elif command == ':confirm':
+            review = session.review
+            if review is None:
+                print('No active review. Complete or review a profile first.')
+                continue
+            result = session.confirm_profile(review.token, dict(review.state.resolved))
+        else:
+            result = session.submit(message)
         print(f'\nAssistant [{result.status}]> {safe_text(result.message)}')
         if result.prediction is not None:
             print(f'[Cached: {result.cached}; response source: {result.response_source}]')
         show_state(session.state)
+        if session.review is not None:
+            print('Review the displayed profile. Use chat to correct it or type :confirm to predict.')
 
 
 def main():

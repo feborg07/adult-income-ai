@@ -6,6 +6,7 @@ from datetime import datetime, timezone
 from hashlib import sha256
 import json
 from pathlib import Path
+from collections.abc import Mapping
 import re
 from time import perf_counter
 from unittest.mock import patch
@@ -17,6 +18,7 @@ from scripts.verify_llm_live import (
     bundle_hashes, run_benchmark, summarize,
 )
 from src.inference.service import DEFAULT_REFERENCE, PredictionResult, load_reference
+from src.llm.array_extraction import parse_array_extraction
 from src.llm.config import load_llm_config
 from src.llm.conversation import ConversationState
 from src.llm.extraction_schema import ExtractionError, ExtractionPayload, parse_extraction
@@ -84,7 +86,7 @@ def reject_nonfinite(value):
     raise ValueError(f"Nonfinite JSON constant: {value}")
 
 
-def extraction_trace(raw, schema, message):
+def extraction_trace(raw, schema, message, *, array=False, pending_field=None):
     """Replay the production parser; expose supplemental envelope diagnostics for fixtures."""
     trace = {'raw': raw, 'json': None, 'validation_error': None, 'envelope_errors': [],
              'validated': None}
@@ -92,7 +94,8 @@ def extraction_trace(raw, schema, message):
         data = json.loads(raw, parse_constant=reject_nonfinite)
         json.dumps(data, allow_nan=False)
         trace['json'] = data
-        ExtractionPayload.model_validate(data)
+        if not array:
+            ExtractionPayload.model_validate(data)
     except json.JSONDecodeError as exc:
         trace['envelope_errors'] = [{'type': 'json_decode', 'offset': exc.pos, 'msg': exc.msg}]
     except ValidationError as exc:
@@ -101,13 +104,15 @@ def extraction_trace(raw, schema, message):
     except (TypeError, ValueError, RecursionError) as exc:
         trace['envelope_errors'] = [{'type': type(exc).__name__}]
     try:
-        result = parse_extraction(raw, schema, message)
+        result = (parse_array_extraction(raw, schema, message, pending_field=pending_field)
+                  if array else parse_extraction(raw, schema, message))
     except ExtractionError as exc:
         trace['validation_error'] = str(exc)
     else:
         trace['validated'] = {
             'intent': result.intent, 'resolved': dict(result.resolved),
             'evidence': dict(result.evidence), 'missing': list(result.missing),
+            'provenance': dict(result.provenance),
             'issues': {k: asdict(v) for k, v in result.issues.items()},
         }
     return trace
@@ -130,7 +135,7 @@ class DiagnosticProvider(ObservedProvider):
         if message not in self.allowed:
             raise ValueError('Diagnostics accept only built-in synthetic benchmark messages.')
         system = messages[0]['content']
-        extraction = 'intent' in (schema or {}).get('properties', {})
+        extraction = schema == 'json' or (isinstance(schema, Mapping) and 'intent' in schema.get('properties', {}))
         context = re.search(r'The application asked about ([\w-]+)\.', system)
         record = {
             'kind': 'extraction' if extraction else 'response', 'message': message,
@@ -175,7 +180,8 @@ class DiagnosticProvider(ObservedProvider):
             raise
         finally:
             record['seconds'] = round(perf_counter() - start, 3)
-        record['output'] = (extraction_trace(raw, self.schema, message) if extraction
+        record['output'] = (extraction_trace(raw, self.schema, message, array=schema == 'json',
+                                             pending_field=context.group(1) if context else None) if extraction
                             else {'raw': raw})
         return raw
 

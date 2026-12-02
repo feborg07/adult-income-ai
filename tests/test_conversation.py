@@ -125,7 +125,7 @@ def session_with_responses(schema, *responses):
     """Use actual extraction orchestration and scripted provider JSON."""
     provider = Mock(spec=LLMProvider)
     provider.generate.side_effect = responses
-    return ConversationSession(FeatureExtractor(provider, schema), schema), provider
+    return ConversationSession(FeatureExtractor(provider, schema, legacy=True), schema), provider
 
 
 def reply(**values):
@@ -169,7 +169,7 @@ def test_session_reset_and_isolation(schema):
     a, provider = session_with_responses(schema, reply(age=35), json.dumps({
         "intent": "greeting", "resolved": {}, "evidence": {},
     }))
-    b = ConversationSession(FeatureExtractor(provider, schema), schema)
+    b = ConversationSession(FeatureExtractor(provider, schema, legacy=True), schema)
     snapshot = a.submit('35')
     assert not b.state.resolved and b.pending_question is None
     a.reset()
@@ -194,7 +194,7 @@ def test_invalid_context(schema):
     """Reject an unknown pending field before invoking the provider."""
     provider = Mock(spec=LLMProvider)
     with pytest.raises(ExtractionError):
-        FeatureExtractor(provider, schema).extract('35', pending_field='untrusted')
+        FeatureExtractor(provider, schema, legacy=True).extract('35', pending_field='untrusted')
     provider.generate.assert_not_called()
 
 

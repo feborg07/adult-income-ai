@@ -3,19 +3,14 @@ from dataclasses import dataclass
 from typing import Any, Optional, Tuple
 
 from src.telemetry import TurnTiming, measure_turn
+from src.llm.feature_catalog import FEATURES
+from src.llm.greetings import WELCOME
+from src.app.conversation_log import finish
+from contextlib import nullcontext
 
 
-WELCOME = ('Describe a fictional profile, or voluntarily provide information '
-           'to explore the historical income classification model. '
-           'You may decline to provide personal information.')
 SAFE_ERROR = 'The request could not be processed. Please try again or start a new conversation.'
-FIELDS = (
-    ('age', 'Age'), ('education', 'Education'), ('occupation', 'Occupation'),
-    ('workclass', 'Workclass'), ('hours-per-week', 'Working hours'),
-    ('marital-status', 'Marital status'), ('relationship', 'Household relationship'),
-    ('capital-gain', 'Capital gain'), ('capital-loss', 'Capital loss'),
-    ('native-country', 'Native country'), ('race', 'Race'), ('sex', 'Sex'),
-)
+FIELDS = tuple((name, detail[0]) for name, detail in FEATURES.items())
 
 
 @dataclass(frozen=True)
@@ -34,23 +29,52 @@ def initial_messages() -> list:
     return [ChatMessage('assistant', WELCOME)]
 
 
-def submit_message(session: Any, messages: list, message: str) -> list:
+def _execute(session, action, user_input, operation, recorder=None):
+    """Measure and optionally record one synchronous operation without exposing exceptions."""
+    context = recorder.turn(session, action, user_input) if recorder else nullcontext(None)
+    with context as record:
+        result = None
+        try:
+            with measure_turn() as measurement:
+                result = operation()
+        except Exception as exc:
+            if record is not None:
+                record['failure_type'] = type(exc).__name__
+            entry = ChatMessage('assistant', SAFE_ERROR, 'error', timing=measurement.snapshot())
+        else:
+            entry = ChatMessage('assistant', result.message, result.status,
+                                result.response_source, measurement.snapshot())
+        finish(record, entry, result)
+        return entry
+
+
+def submit_message(session: Any, messages: list, message: str, recorder=None) -> list:
     """Submit one turn and return a new display transcript without replaying history."""
     if not message.strip():
         return messages
-    updated = [*messages, ChatMessage('user', message)]
-    try:
-        with measure_turn() as measurement:
-            result = session.submit(message)
-    except Exception:
-        # Do not leak exception details or provider content.
-        return [*updated, ChatMessage('assistant', SAFE_ERROR, 'error',
-                                      timing=measurement.snapshot())]
-    if result.status == 'reset':
-        updated = initial_messages()
-    return [*updated, ChatMessage('assistant', result.message,
-                                  result.status, result.response_source,
-                                  measurement.snapshot())]
+    entry = _execute(session, 'message', message, lambda: session.submit(message), recorder)
+    updated = initial_messages() if entry.status == 'reset' else [*messages, ChatMessage('user', message)]
+    return [*updated, entry]
+
+
+def submit_guided_form(session: Any, messages: list, values: dict, recorder=None) -> list:
+    """Stage form inputs using the same recording and display path as chat."""
+    entry = _execute(session, 'guided_form', dict(values),
+                     lambda: session.prepare_structured_review(values), recorder)
+    return [*messages, ChatMessage('user', 'I completed the guided profile form.'), entry]
+
+
+def submit_confirmation(session: Any, messages: list, token: str, values: dict, recorder=None) -> list:
+    """Record the approved values, never the private confirmation token."""
+    entry = _execute(session, 'confirmation', dict(values),
+                     lambda: session.confirm_profile(token, values), recorder)
+    return [*messages, ChatMessage('user', 'I reviewed and confirmed the profile.'), entry]
+
+
+def submit_reopen(session: Any, messages: list, recorder=None) -> list:
+    """Record an explicit request to review or edit the confirmed profile."""
+    return [*messages, _execute(session, 'reopen_review', 'Review or edit profile',
+                                session.reopen_review, recorder)]
 
 
 def profile_progress(state: Any) -> Optional[Tuple[int, tuple]]:
@@ -77,6 +101,8 @@ def render_chat_message(st: Any, message: ChatMessage) -> None:
             st.caption('Deterministic fallback response')
         if message.status == 'clarification':
             st.caption('Additional information required')
+        elif message.status == 'review':
+            st.caption('Profile confirmation required')
         elif message.status == 'error':
             st.caption('Request failed')
         if message.timing is not None:

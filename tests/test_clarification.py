@@ -4,6 +4,7 @@ import pytest
 
 from src.llm.clarification import QUESTIONS, QUESTION_ORDER, next_clarification
 from src.llm.conversation import ConversationState
+from src.llm.feature_catalog import display_label
 from tests.test_conversation import complete_values, extract
 from tests.test_inference_schema import schema, schema_artifacts
 
@@ -25,7 +26,7 @@ def test_missing_question(schema, name):
     assert question.text.startswith(QUESTIONS[name])
     if schema.feature(name).sensitive:
         assert 'You may decline' in question.text
-        assert all(v in question.text for v in schema.feature(name).categories)
+        assert all(display_label(name, v) in question.text for v in schema.feature(name).categories)
 
 
 def test_ambiguity_question(schema):
@@ -35,7 +36,7 @@ def test_ambiguity_question(schema):
         'original_value': 'ambiguous work', 'candidates': options}}))
     question = next_clarification(state)
     assert question.field == 'workclass' and question.status == 'ambiguous'
-    assert all(v in question.text for v in options)
+    assert all(display_label("workclass", v) in question.text for v in options)
 
 
 def test_invalid_question(schema):

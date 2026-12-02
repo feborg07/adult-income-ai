@@ -6,7 +6,6 @@ from unittest.mock import Mock
 import pytest
 
 from src.inference.service import DEFAULT_REFERENCE, load_reference, predict
-from src.llm.extraction_schema import build_extraction_schema
 from src.llm.orchestrator import ConversationOrchestrator
 from src.llm.provider import LLMProvider, LLMProviderError
 from src.llm.response_schema import build_response_schema
@@ -30,8 +29,11 @@ DEMOGRAPHICS = "For this fictional profile, race is White and sex is Male."
 
 def extracted(values=None, evidence=None, intent="provide_information", **issues):
     """Encode a scripted provider result without performing language interpretation."""
-    return json.dumps({"intent": intent, "resolved": values or {},
-                       "evidence": evidence or {}, **issues})
+    fields = [{"name": name, "evidence": evidence[name], "value": value}
+              for name, value in (values or {}).items()]
+    fields.extend({"name": name, "evidence": issue["original_value"], "value": None}
+                  for group in issues.values() for name, issue in group.items())
+    return json.dumps({"intent": intent, "fields": fields})
 
 
 INTRO_REPLY = extracted(
@@ -75,7 +77,7 @@ def script(provider, reference, *steps):
                 return json.dumps({key: value["enum"][1]
                                    for key, value in schema["properties"].items()})
         else:
-            assert schema == build_extraction_schema(reference.schema)
+            assert schema == "json"
         if isinstance(output, Exception):
             raise output
         return output
@@ -99,11 +101,11 @@ def assert_prediction(turn, expected, source="llm", cached=False):
 def test_complete_natural_language_profile(reference, example_payload, monkeypatch):
     """Submit one realistic profile and verify extraction, inference and response wiring."""
     provider = Mock(spec=LLMProvider)
-    session = ConversationOrchestrator(reference, provider)
+    session = ConversationOrchestrator(reference, provider, require_review=False)
     message = " ".join((INTRO, EMPLOYMENT, DEMOGRAPHICS))
     replies = [json.loads(item) for item in (INTRO_REPLY, EMPLOYMENT_REPLY, DEMOGRAPHICS_REPLY)]
-    values = {key: val for item in replies for key, val in item["resolved"].items()}
-    evidence = {key: val for item in replies for key, val in item["evidence"].items()}
+    values = {entry["name"]: entry["value"] for item in replies for entry in item["fields"]}
+    evidence = {entry["name"]: entry["evidence"] for item in replies for entry in item["fields"]}
     expected = predict(reference, example_payload)
     assert values == example_payload
     count = script(provider, reference, (message, extracted(values, evidence, "prediction")),
@@ -120,7 +122,7 @@ def test_complete_natural_language_profile(reference, example_payload, monkeypat
 def test_multiturn_decline_and_recovery(reference, example_payload, monkeypatch):
     """Block prediction after a sensitive-field refusal and resume only with explicit facts."""
     provider = Mock(spec=LLMProvider)
-    session = ConversationOrchestrator(reference, provider)
+    session = ConversationOrchestrator(reference, provider, require_review=False)
     expected = predict(reference, example_payload)
     classifier = Mock(wraps=reference.model.predict_proba)
     monkeypatch.setattr(reference.model, "predict_proba", classifier)
@@ -146,8 +148,8 @@ def test_multiturn_decline_and_recovery(reference, example_payload, monkeypatch)
 def test_failure_and_scope_never_return_stale_result(reference, example_payload, monkeypatch):
     """Verify fallback, provider failure, safety interruption, cache reuse and reset."""
     provider = Mock(spec=LLMProvider)
-    session = ConversationOrchestrator(reference, provider)
-    other = ConversationOrchestrator(reference, provider)
+    session = ConversationOrchestrator(reference, provider, require_review=False)
+    other = ConversationOrchestrator(reference, provider, require_review=False)
     expected = predict(reference, example_payload)
     classifier = Mock(wraps=reference.model.predict_proba)
     monkeypatch.setattr(reference.model, "predict_proba", classifier)
@@ -183,7 +185,7 @@ def test_approved_bundle_unchanged(approved_reference, example_payload):
     before = {p.relative_to(DEFAULT_REFERENCE): sha256_file(p)
               for p in DEFAULT_REFERENCE.rglob("*") if p.is_file()}
     provider = Mock(spec=LLMProvider)
-    session = ConversationOrchestrator(approved_reference, provider)
+    session = ConversationOrchestrator(approved_reference, provider, require_review=False)
     expected = predict(approved_reference, example_payload)
     count = script(provider, approved_reference, (INTRO, INTRO_REPLY),
                    (EMPLOYMENT, EMPLOYMENT_REPLY), (DEMOGRAPHICS, DEMOGRAPHICS_REPLY),

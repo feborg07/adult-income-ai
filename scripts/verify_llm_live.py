@@ -173,7 +173,8 @@ def run_benchmark(reference, provider, cases):
     """Execute independent cases and compare each result with direct reference inference."""
     rows = []
     for case, turns in cases.items():
-        session = ConversationOrchestrator(reference, provider)
+        # Preserve the historical automatic-inference diagnostic benchmark.
+        session = ConversationOrchestrator(reference, provider, require_review=False)
         for index, expected in enumerate(turns, 1):
             direct = predict(reference, expected.resolved) if expected.status == 'prediction' else None
             before = provider.calls

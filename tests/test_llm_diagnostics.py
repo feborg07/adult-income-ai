@@ -145,8 +145,8 @@ def test_independent_context_and_summary(schema):
         message = messages[-1]['content']
         resolved = {'age': int(message)} if message in ('42', '38') and (
             'The application asked about age.' in messages[0]['content']) else {}
-        return json.dumps({'intent': 'provide_information', 'resolved': resolved,
-                           'evidence': {k: message for k in resolved}})
+        return json.dumps({'intent': 'provide_information', 'fields': [
+            {'name': k, 'evidence': message, 'value': v} for k, v in resolved.items()]})
 
     runtime.generate.side_effect = generate
     provider = DiagnosticProvider(runtime, schema)

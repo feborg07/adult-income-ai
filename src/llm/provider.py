@@ -21,9 +21,9 @@ class LLMProvider(Protocol):
         self,
         messages: Sequence[Mapping[str, str]],
         *,
-        schema: Mapping[str, Any] | None = None,
+        schema: Mapping[str, Any] | str | None = None,
     ) -> str:
-        """Generate text, optionally constrained by a JSON Schema."""
+        """Generate text, generic JSON ("json"), or JSON Schema-constrained output."""
         ...
 
     def close(self) -> None:

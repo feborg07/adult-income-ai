@@ -40,7 +40,7 @@ class OllamaProvider:
         self,
         messages: Sequence[Mapping[str, str]],
         *,
-        schema: Mapping[str, Any] | None = None,
+        schema: Mapping[str, Any] | str | None = None,
     ) -> str:
         """Request a complete response; retry only selected transient failures."""
         with measure_provider() as timing:
@@ -57,7 +57,7 @@ class OllamaProvider:
             for message in messages
         ):
             raise LLMProviderError("invalid_request", "Invalid chat messages.")
-        if schema is not None and not isinstance(schema, Mapping):
+        if schema is not None and schema != "json" and not isinstance(schema, Mapping):
             raise LLMProviderError("invalid_request", "Invalid response schema.")
         config = self._config
         options = {
@@ -73,7 +73,7 @@ class OllamaProvider:
                     model=config.model,
                     messages=[dict(message) for message in messages],
                     stream=False,
-                    format=dict(schema) if schema is not None else None,
+                    format=dict(schema) if isinstance(schema, Mapping) else schema,
                     options=options,
                     think=config.think,
                 )
@@ -82,6 +82,7 @@ class OllamaProvider:
                 content = response.message.content
                 if (
                     response.done is not True or response.done_reason == "length"
+                    or (schema == "json" and response.done_reason != "stop")
                     or not isinstance(content, str) or not content.strip()
                 ):
                     raise LLMProviderError("invalid_response", "The LLM returned an incomplete response.")

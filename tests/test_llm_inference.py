@@ -17,7 +17,7 @@ def test_synthetic_fitted_pipeline(release):
     """Use a disposable verified fitted pipeline to exercise the real prediction service."""
     reference = load_reference(release[0])
     provider = Mock(spec=LLMProvider)
-    session = ConversationOrchestrator(reference, provider)
+    session = ConversationOrchestrator(reference, provider, legacy=True, require_review=False)
     values = complete_values(reference.schema)
     result = send(session, provider, values)
     assert result.status == "prediction" and not result.cached
@@ -32,7 +32,7 @@ def test_approved_reference_parity(approved_reference, example_payload):
     """Compare the conversational result to direct inference using the actual DVC release."""
     reference = approved_reference
     provider = Mock(spec=LLMProvider)
-    session = ConversationOrchestrator(reference, provider)
+    session = ConversationOrchestrator(reference, provider, legacy=True, require_review=False)
     values = dict(example_payload)
     age = values.pop("age")
     partial = send(session, provider, {"age": age})
@@ -61,7 +61,7 @@ def test_approved_reference_blocks_then_repredicts(approved_reference, example_p
     """Count real classifier calls across blocked turns, corrections and reset."""
     reference = approved_reference
     provider = Mock(spec=LLMProvider)
-    session = ConversationOrchestrator(reference, provider)
+    session = ConversationOrchestrator(reference, provider, legacy=True, require_review=False)
     counted = Mock(wraps=reference.model.predict_proba)
     monkeypatch.setattr(reference.model, "predict_proba", counted)
     first = send(session, provider, example_payload)

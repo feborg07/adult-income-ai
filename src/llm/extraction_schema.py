@@ -64,6 +64,7 @@ class ExtractionResult:
     issues: Mapping[str, ExtractionIssue] = field(repr=False)
     missing: tuple[str, ...]
     intent: Intent
+    provenance: Mapping[str, str] = field(default_factory=lambda: MappingProxyType({}), repr=False, compare=False)
 
 
 def _value_schema(field: FeatureSpec) -> dict[str, Any]:

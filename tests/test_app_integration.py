@@ -32,8 +32,8 @@ SCOPE_TEXT = 'What is the capital of France?'
 
 def extraction(values, intent='prediction'):
     """Build a deterministic extraction envelope with literal evidence."""
-    return json.dumps({'intent': intent, 'resolved': values,
-                       'evidence': {key: str(value) for key, value in values.items()}})
+    return json.dumps({'intent': intent, 'fields': [
+        {'name': key, 'evidence': str(value), 'value': value} for key, value in values.items()]})
 
 
 class ScriptedProvider:
@@ -68,8 +68,8 @@ def reference():
 
 @pytest.fixture(scope='module')
 def application():
-    """Construct the existing real conversational application once."""
-    return Application()
+    """Keep the historical automatic-inference regression suite comparable."""
+    return Application(require_review=False)
 
 
 def test_structured_input_reference(reference):
@@ -148,7 +148,7 @@ def test_real_session_isolation(application):
 
 
 @pytest.fixture
-def browser_factory(monkeypatch, application):
+def browser_factory(monkeypatch):
     """Inject the real controller with scripted providers into Streamlit AppTest."""
     from pathlib import Path
 
@@ -157,6 +157,7 @@ def browser_factory(monkeypatch, application):
     import src.app.controller as controller_module
 
     st.cache_resource.clear()
+    application = Application()
     providers = []
 
     def build():
@@ -172,6 +173,7 @@ def browser_factory(monkeypatch, application):
         provider = ScriptedProvider(replies)
         providers.append(provider)
         app = AppTest.from_file(str(path), default_timeout=30).run()
+        app.radio(key='adult_income_input_mode').set_value('AI conversation').run()
         assert not app.exception
         assert not app.error
         return app, provider
@@ -209,7 +211,20 @@ def test_browser_prediction_and_reset(browser_factory, reference):
         send(app, PROFILE_TEXT)
         profile_count(app, 12)
         assert len(app.chat_message) == 5
-        expected = predict(reference, PROFILE)
+        assert not app.metric and provider.calls == 2
+        review = app.session_state['adult_income_session'].review
+        assert review is not None
+        submit = next(button for button in app.button if button.label == 'Confirm profile and predict')
+        # Submitting without explicit approval must not invoke inference.
+        submit.click().run()
+        assert not app.metric and provider.calls == 2
+        app.selectbox(key=f'review_{review.token}_education').select('Assoc-acdm')
+        app.checkbox(key=f'review_approved_{review.token}').check()
+        next(button for button in app.button if button.label == 'Confirm profile and predict').click().run()
+        assert not app.exception and not app.error
+        assert len(app.chat_message) == 7
+        assert app.session_state['adult_income_session'].profile_state.resolved['education'] == 'Assoc-acdm'
+        expected = predict(reference, {**PROFILE, 'education': 'Assoc-acdm'})
         metrics = {item.label: item.value for item in app.metric}
         assert metrics['Predicted income category'] == expected.predicted_income
         assert float(metrics['Positive-class score (>50K)']) == pytest.approx(
@@ -219,10 +234,10 @@ def test_browser_prediction_and_reset(browser_factory, reference):
         assert provider.calls == 3
         recorded_times = [item.value for item in app.caption
                           if item.value.startswith('Response time:')]
-        assert len(recorded_times) == 2
+        assert len(recorded_times) == 3
         assert any(item.value.startswith('XGBoost inference service:') for item in app.text)
         app.run()
-        assert len(app.chat_message) == 5
+        assert len(app.chat_message) == 7
         assert provider.calls == 3
         assert [item.value for item in app.caption
                 if item.value.startswith('Response time:')] == recorded_times

@@ -30,7 +30,7 @@ def make_session(schema, *responses):
     """Build the actual conversation and extraction layers with scripted responses."""
     provider = Mock(spec=LLMProvider)
     provider.generate.side_effect = responses
-    return ConversationSession(FeatureExtractor(provider, schema), schema), provider
+    return ConversationSession(FeatureExtractor(provider, schema, legacy=True), schema), provider
 
 
 def test_contract_and_prompt_intents(schema):
