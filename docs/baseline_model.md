@@ -6,7 +6,7 @@
 
 This document records the initial model performance established during development of Adult Income AI. It serves as a permanent benchmark for subsequent feature engineering, algorithm selection, and hyperparameter optimization experiments.
 
-The original reference model is preserved as a historical release; it is not the active reference.
+The original reference model is preserved as `model-v1.0.0`; it is not the active reference. The current approved release is XGBoost (`model-v2.0.0`). See [reference release lifecycle](reference_releases.md) for recovery instructions.
 
 ## 2. Model Configuration
 
@@ -102,8 +102,8 @@ Best validation F1 by algorithm family:
 
 `c2f369cf6c978fd9176270632d068299ff028678f22f933e4d6bb3a1dc2ae1e7`
 
-### Original Reference Dataset Fingerprints
+## 8. Interpretation and recovery
 
-| File | SHA-256 |
-|---|---|
-| X_train.csv | `bb6940896b6245623365bcf02fc01f967b4d800bc572850
+These metrics describe the historical full-input (`control`) baseline, including `fnlwgt`. Its threshold was selected using the original validation partition; the current training-only CV protocol uses separate internal calibration data. The historical test partition had already been examined during development, so these results are a regression benchmark rather than independent external validation. Do not compare the original validation F1 directly with mean CV F1 as if they were the same estimate.
+
+The original dataset fingerprint table in the supplied record was incomplete; no partial digest is presented as a verified checksum. Recover the historical model and data from its Git tag and DVC pointers as described in the release guide.

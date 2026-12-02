@@ -35,8 +35,7 @@ reserved for the MLflow experiment name.
 python -m src.models.train --mode validation --evaluation cv --search optuna --models xgboost --experiment-config configs/experiments/xgboost_budget_example.yml
 ```
 
-Use that example only when you deliberately want a new or expanded XGBoost
-study. There is no need to repeat completed boosting experiments for Phase 3.
+Use that example when you deliberately want a new or expanded XGBoost study.
 
 ## Experiment identities
 
@@ -51,14 +50,14 @@ study. Changes to shared code or evaluation settings can reset multiple studies.
 Changes to unrelated cartridges do not reset a compatible study when shared
 code, dependency versions and evaluation settings are unchanged.
 
-The new `cartridge_study_v2` identity deliberately does not adopt older study
-keys automatically. Existing SQLite studies, MLflow runs and artifacts are
-untouched; compare their valid completed results with the new runs instead of
-rerunning the previous 350 trials. Legacy inline YAML configs remain supported.
+The `cartridge_study_v2` identity does not adopt older study keys automatically. Existing compatible study results may be retained and compared; legacy inline YAML configs remain supported.
 
-After the remaining three algorithms have been run, use explicit execution IDs
-with `scripts.compare_experiments --evaluation cv --execution-ids ...` to exclude
-older incompatible pilots. The comparison checks data, fold, representation,
+Use explicit execution IDs to compare a compatible cohort and exclude older incompatible experiments.
+
+```bash
+python -m scripts.compare_experiments --mode validation --evaluation cv --execution-ids RUN_ID_1 RUN_ID_2
+```
+ The comparison checks data, fold, representation,
 threshold and preprocessing identity rather than requiring identical model
 configuration hashes. The independent validation and held-out evaluation lifecycle
 is unchanged; test labels must not be used in this optimization phase.
@@ -70,26 +69,17 @@ python -m pytest tests/algorithms/ -v
 python -m pytest tests/ -q
 ```
 
-Do not reset MLflow, Optuna, datasets or the reference model. This refactor is
-not a model promotion. The planned 500-trial optimization campaign is complete.
+## Training lifecycle
 
-## Training lifecycle terminology
+From the repository root, install the development dependencies and restore the data and reference as described in the [README](../README.md). Run preprocessing before standalone training.
 
-`--mode validation` permits validation-only training without test evaluation
-or promotion. Search depth is independent: `--search first`, `grid` or
-`optuna` (CV only). A 100-trial Optuna execution is not a quick smoke check.
-The final validation-only CLI message is `Validation Training Successful`;
-individual trial outcomes remain available in the study summary. Full-mode
-messages are unchanged.
+```bash
+python -m scripts.run_preprocessing
+python -m src.models.train --mode validation --evaluation cv --search first
+python -m src.models.train --mode validation --evaluation cv --search grid
+python -m src.models.train --mode validation --evaluation cv --search optuna --models xgboost --trials 50
+```
 
-`--quick` remains a backward-compatible alias for `--mode validation`.
-The internal `quick` flag, historical MLflow `mode=quick` tags and
-`quick_training_summary.json` filename remain unchanged for compatibility
-with existing reports, comparison tools, CI and promotion guards. CI uses
-first-candidate validation as a smoke check. Do not invoke the legacy full
-mode for Phase 3; it accesses held-out test data.
+Search depth (`first`, `grid`, `optuna`) is independent of lifecycle. The `--quick` alias selects validation mode, but does not by itself select CV; specify `--evaluation cv` for new standalone experiments. The trainer's default evaluation is historical holdout. The standalone full lifecycle is not the same as the orchestrator's `--full`, which uses training-only CV. Use CV and training-derived threshold calibration for new experiments. Optuna is supported with CV. Legacy `mode=quick` tracking labels and summary filenames are retained for compatibility.
 
-The study identity includes the training source hash. Even this terminology
-cleanup changes that hash, so a later Optuna invocation can create a new
-study rather than resume the completed one. Existing experimental artifacts
-remain valid for comparison and must be preserved.
+The shared engine supports binary classification; new task types require additional task, preprocessing and inference contracts. Training never automatically replaces the approved reference. See [reference release lifecycle](reference_releases.md) for candidate approval and publication.
